@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>탁구 간단 분석</title>
+<meta name="theme-color" content="#0b2c6b">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="탁구 분석"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header><button id="back" aria-label="뒤로" hidden>‹</button><h1 id="ttl">탁구 간단 분석</h1><button id="menu" aria-label="메뉴">⋯</button></header>
+<main>
+  <section id="s-home">
+    <div class="hero"><svg viewBox="0 0 360 200" aria-hidden="true"><path d="M70 60h220l54 116H16z" fill="#1c57b8" stroke="#fff" stroke-width="4"/><path d="M180 60v116" stroke="#fff" stroke-width="1.5" transform="rotate(90 180 118)" opacity=".0"/><path d="M43 118h274" stroke="#fff" stroke-width="1.5" opacity=".7"/><path d="M180 44v120" stroke="#dfe9ff" stroke-width="5" opacity=".9"/><path id="arc" d="M52 40Q110 20 142 126Q190 20 300 92" fill="none" stroke="#ffb02e" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/><circle cx="142" cy="126" r="11" fill="none" stroke="#ffb02e" stroke-width="2.5"/><circle cx="300" cy="92" r="8" fill="#fff"/></svg></div>
+    <label class="big" for="file">영상 고르기</label><input id="file" type="file" accept="video/*">
+    <p class="hint">영상은 이 휴대폰 안에서만 분석하고, 어디에도 올리지 않습니다.</p>
+    <h2>촬영할 때</h2>
+    <ul class="tips"><li>탁구대 네 모서리와 두 선수가 모두 보이게, 옆이나 비스듬한 위치에서 찍습니다.</li><li>삼각대로 고정합니다. 움직이면 분석이 맞지 않습니다.</li><li>1080p 60프레임을 권합니다. 어두우면 공이 흐려져 놓치는 공이 늘어납니다.</li></ul>
+    <div id="recent"></div>
+  </section>
+
+  <section id="s-range" hidden>
+    <div class="stage"><video id="vid" playsinline muted preload="auto"></video></div>
+    <p class="meta" id="vmeta"></p>
+    <div class="tl" id="tl"><canvas id="tlc"></canvas><div id="tlr"></div><i id="tlp"></i></div>
+    <div class="row three"><button id="rb">−1초</button><button id="play">재생</button><button id="rf">+1초</button></div>
+    <div class="row"><button class="mark" id="mIn">여기부터</button><button class="mark" id="mOut">여기까지</button></div>
+    <div id="segs"></div>
+    <div class="row"><button id="addSeg">구간 추가</button><button id="allSeg">영상 전체</button></div>
+    <p class="hint" id="rhint"></p>
+    <button class="big" id="toTable">탁구대 지정</button>
+  </section>
+
+  <section id="s-table" hidden>
+    <div class="seg" id="mode"><button data-v="match" class="on">시합</button><button data-v="lesson">레슨</button><button data-v="person">선수만</button></div>
+    <p class="hint" id="thint"></p>
+    <div class="stage" id="ts"><canvas id="tc"></canvas><canvas id="loupe" width="240" height="240"></canvas></div>
+    <div class="row" id="trow"><button id="turn">긴 변 바꾸기</button><button id="reset">처음 위치로</button></div>
+    <p class="warn" id="twarn"></p>
+    <div class="names" id="names"><label><span id="nLl">왼쪽 선수</span><input id="nL" maxlength="12" autocomplete="off" placeholder="이름"></label><label><span id="nRl">오른쪽 선수</span><input id="nR" maxlength="12" autocomplete="off" placeholder="이름"></label></div>
+    <button class="big" id="run">분석 시작</button>
+  </section>
+
+  <section id="s-run" hidden>
+    <div class="stage"><canvas id="pv"></canvas></div>
+    <div class="bar"><i id="pb"></i></div>
+    <p class="big2" id="pt">준비 중</p><p class="hint" id="ps"></p>
+    <p class="hint">분석이 끝날 때까지 화면을 켜 두고 이 앱을 열어 두세요.</p>
+    <button id="stop">중지</button>
+  </section>
+
+  <section id="s-res" hidden>
+    <div class="stage" id="rstage"><video id="rv" playsinline preload="auto"></video><canvas id="ro"></canvas></div>
+    <div class="row three" id="rplay"><button id="rprev">이전 랠리</button><button id="rpp">재생</button><button id="rnext">다음 랠리</button></div>
+    <div class="chips" id="show"></div>
+    <div id="out"></div>
+    <div class="row"><button id="saveImg">결과 그림 저장</button><button id="saveDrv">분석 기록 저장</button></div>
+    <p class="hint" id="acc"></p>
+  </section>
+</main>
+<div id="sheet" hidden><div class="card" id="sheetc"></div></div><div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body></html>
