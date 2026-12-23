@@ -16,7 +16,7 @@
     <label class="big" for="file">영상 고르기</label><input id="file" type="file" accept="video/*">
     <p class="hint">영상은 이 휴대폰 안에서만 분석하고, 어디에도 올리지 않습니다.</p>
     <h2>촬영할 때</h2>
-    <ul class="tips"><li>탁구대 네 모서리와 두 선수가 모두 보이게, 옆이나 비스듬한 위치에서 찍습니다.</li><li>삼각대로 고정합니다. 움직이면 분석이 맞지 않습니다.</li><li>1080p 60프레임을 권합니다. 어두우면 공이 흐려져 놓치는 공이 늘어납니다.</li></ul>
+    <ul class="tips"><li>시합은 탁구대 네 모서리와 두 선수가, 레슨은 레슨생 온몸과 탁구대 절반 이상이 보이게 옆이나 비스듬한 위치에서 찍습니다.</li><li>삼각대로 고정합니다. 움직이면 분석이 맞지 않습니다.</li><li>1080p 60프레임을 권합니다. 어두우면 공이 흐려져 놓치는 공이 늘어납니다.</li></ul>
     <div id="recent"></div>
   </section>
 
@@ -37,9 +37,23 @@
     <p class="hint" id="thint"></p>
     <div class="stage" id="ts"><canvas id="tc"></canvas><canvas id="loupe" width="240" height="240"></canvas></div>
     <div class="row" id="trow"><button id="turn">긴 변 바꾸기</button><button id="reset">처음 위치로</button></div>
+    <button class="wide" id="half" aria-pressed="false">탁구대 한쪽이 화면에서 잘렸어요</button>
     <p class="warn" id="twarn"></p>
-    <div class="names" id="names"><label><span id="nLl">왼쪽 선수</span><input id="nL" maxlength="12" autocomplete="off" placeholder="이름"></label><label><span id="nRl">오른쪽 선수</span><input id="nR" maxlength="12" autocomplete="off" placeholder="이름"></label></div>
-    <button class="big" id="run">분석 시작</button>
+    <div class="names" id="names"><label id="nLw"><span id="nLl">왼쪽 선수</span><input id="nL" maxlength="12" autocomplete="off" placeholder="이름"></label><label id="nRw"><span id="nRl">오른쪽 선수</span><input id="nR" maxlength="12" autocomplete="off" placeholder="이름"></label></div>
+    <button class="big" id="run">사람·관절 확인</button>
+  </section>
+
+  <section id="s-check" hidden>
+    <p class="hint" id="khint"></p>
+    <div class="seg" id="kwho"></div>
+    <div class="stage"><canvas id="kc"></canvas><div id="kload" hidden><div class="bar"><i id="kb"></i></div><p id="kt"></p></div></div>
+    <div class="shots" id="kshots"></div>
+    <div id="kres"></div>
+    <button class="wide" id="kmove">2초 움직여 보며 확인</button>
+    <h2>분석 품질</h2>
+    <div class="seg" id="qual"><button data-v="hi">정밀</button><button data-v="lo">빠름</button></div>
+    <p class="hint" id="qhint"></p>
+    <button class="big" id="go" disabled>맞습니다, 분석 시작</button>
   </section>
 
   <section id="s-run" hidden>

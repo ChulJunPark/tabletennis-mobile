@@ -1,0 +1,4 @@
+pose.a.onnx + pose.b.onnx(둘로 나눔): RTMPose-m body8 halpe26 256x192 (OpenMMLab MMPose, Apache License 2.0). 가중치를 16비트로 저장하도록 바꿈.
+det.onnx: YOLOX-tiny HumanArt 416x416 (OpenMMLab MMDetection/MMPose, Apache License 2.0). 가중치를 16비트로 저장하도록 바꿈.
+https://github.com/open-mmlab/mmpose
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0

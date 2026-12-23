@@ -84,7 +84,7 @@ function camP(q, cx, cy) { // q = [r3, t3, ln f]
   return { P, R, t, f };
 }
 /** corners: [왼쪽 끝-앞, 왼쪽 끝-뒤, 오른쪽 끝-뒤, 오른쪽 끝-앞]. net: 네트 윗선 양 끝을 직접 맞췄을 때 [{side:0|1, x, y}] */
-export function calibrate(corners, W, H, net = []) {
+export function calibrate(corners, W, H, net = [], seen = null) { // seen: 모서리 대신 실제로 찍은 점 [[세계 좌표], [화면 좌표]]
   const cx = W / 2, cy = H / 2, h = homography(WORLD, corners);
   if (!h) return null;
   const col = (j) => [h[j] - cx * h[6 + j], h[3 + j] - cy * h[6 + j], h[6 + j]];
@@ -92,7 +92,7 @@ export function calibrate(corners, W, H, net = []) {
   const a = -(h1[0] * h2[0] + h1[1] * h2[1]) / (h1[2] * h2[2]), b = ((h1[0] ** 2 + h1[1] ** 2) - (h2[0] ** 2 + h2[1] ** 2)) / (h2[2] ** 2 - h1[2] ** 2);
   for (const v of [a, b]) if (Number.isFinite(v) && v > 0) cand.push(Math.sqrt(v));
   const D = Math.max(W, H), f0 = 1.15 * D; // 휴대폰 1배(약 0.75배)~중계 망원(3배) 사이의 가운데값
-  const obs = corners.map((c, i) => [WORLD[i], c, 1]).concat(net.map((n) => [[TL / 2, n.side ? TW + NET : -NET, NET], [n.x, n.y], 1]));
+  const obs = (seen ? seen.map(([X, c]) => [X, c, 1]) : corners.map((c, i) => [WORLD[i], c, 1])).concat(net.map((n) => [[TL / 2, n.side ? TW + NET : -NET, NET], [n.x, n.y], 1]));
   const sig = 1.5 * D / 1920;
   let best = null;
   for (const f of [...cand, 0.75 * D, 1.15 * D, 1.8 * D, 2.8 * D]) {
@@ -114,7 +114,8 @@ export function calibrate(corners, W, H, net = []) {
   if (!best) return null;
   const { P, R, t, f } = best;
   const cam = [0, 1, 2].map((j) => -(R[j] * t[0] + R[3 + j] * t[1] + R[6 + j] * t[2]));
-  const err = Math.max(...corners.map((c, i) => { const p = project(P, WORLD[i]); return hyp(p[0] - c[0], p[1] - c[1]); }));
+  const err = Math.max(...(seen || corners.map((c, i) => [WORLD[i], c])).map(([X, c]) => { const p = project(P, X); return hyp(p[0] - c[0], p[1] - c[1]); }));
+  if (seen) corners = WORLD.map((X) => project(P, X).slice(0, 2));
   return { P, R, t, f, cam, W, H, err, cost: best.cost, corners };
 }
 export function toPlane(cal, u, v, z = 0) {
@@ -145,6 +146,24 @@ export function orderCorners(pts, W, H, turn = null) {
   hs.sort((a, b) => (a.cal ? a.cal.cost : 1e9) - (b.cal ? b.cal.cost : 1e9));
   return turn ? hs[1] : hs[0];
 }
+/** 탁구대가 화면에서 잘렸을 때: 네트가 탁구대 옆면과 만나는 두 점(p0, p1)과 보이는 쪽 끝 모서리 두 점(p2, p3)으로 계산한다. */
+export function orderHalf(p, W, H, net = []) {
+  const h = homography([[0, 0], [0, 1], [1, 1], [1, 0]], p); if (!h) return null;
+  const at = (x, y) => { const w = h[6] * x + h[7] * y + h[8]; return w > 0.05 ? [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w] : null; }, e0 = at(-1, 0), e1 = at(-1, 1); if (!e0 || !e1) return null;
+  const dx = p[2][0] + p[3][0] - e0[0] - e1[0], dy = p[2][1] + p[3][1] - e0[1] - e1[1], side = Math.abs(dx) >= Math.abs(dy), right = side ? dx > 0 : dy > 0;
+  let best = null; for (const f of [0, 1]) { // 앞뒤 두 가지 가운데 카메라가 탁구대 위에 있는 쪽
+    const [ea, eb, qa, qb, na, nb] = f ? [e1, e0, p[2], p[3], p[1], p[0]] : [e0, e1, p[3], p[2], p[0], p[1]]; // a: 폭 0쪽, b: 폭 1.525쪽
+    const c = right ? [ea, eb, qb, qa] : [qa, qb, eb, ea], X = right ? TL : 0, seen = [[[X, 0, 0], qa], [[X, TW, 0], qb], [[TL / 2, 0, 0], na], [[TL / 2, TW, 0], nb]], cal = calibrate(c, W, H, net, seen);
+    if (cal && cal.cam[2] > 0 && (!best || cal.cost < best.cal.cost)) best = { corners: cal.corners, cal };
+  }
+  const len = (a, b) => hyp(a[0] - b[0], a[1] - b[1]);
+  return best && { ...best, scale: Math.max(0.4, Math.min(3, (len(p[0], p[3]) + len(p[1], p[2])) / 645)), end: right ? 'R' : 'L', names: side ? { L: '왼쪽 선수', R: '오른쪽 선수' } : { L: '먼 쪽 선수', R: '가까운 쪽 선수' } };
+}
+/** 사람 상자가 탁구대 어느 쪽에 있는지: 0(왼쪽 끝)~1(오른쪽 끝) */
+export function alongTable(cal, b) {
+  const a = project(cal.P, [0, TW / 2, 0]), c = project(cal.P, [TL, TW / 2, 0]), dx = c[0] - a[0], dy = c[1] - a[1], x = b.x + b.w / 2, y = Math.abs(dx) >= Math.abs(dy) ? (a[1] + c[1]) / 2 : b.y + b.h;
+  return ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy);
+}
 export function guideLines(cal) {
   const p = (...a) => a.map((X) => project(cal.P, X).slice(0, 2));
   return { table: p(...WORLD), mid: p([0, TW / 2, 0], [TL, TW / 2, 0]), net: p([TL / 2, -NET, 0], [TL / 2, -NET, NET], [TL / 2, TW + NET, NET], [TL / 2, TW + NET, 0]) };
@@ -157,7 +176,8 @@ function boxOf(cal, xs, ys, zs, pad = 0) {
 }
 /** 영상 속 탁구대 크기에 맞춘 배율(긴 변 645픽셀 = 1). 공 크기·속도 기준값에 곱한다. */
 export const scaleOf = (c) => Math.max(0.4, Math.min(3, hyp(c[3][0] - c[0][0], c[3][1] - c[0][1]) / 645));
-export function ballRoi(cal) { const b = boxOf(cal, [-2, TL + 2], [-0.8, TW + 0.8], [-0.3, 1.2]); return b.w < 200 || b.h < 150 ? { x: 0, y: 0, w: cal.W, h: cal.H } : b; }
+// 카메라 뒤로 가는 점이 있어도 앞쪽 끝까지 들어가게 촘촘히 본다
+export function ballRoi(cal) { const xs = Array.from({ length: 28 }, (_, i) => -2 + i * (TL + 4) / 27), b = boxOf(cal, xs, [-0.8, TW + 0.8], [-0.3, 1.2]); return b.w < 200 || b.h < 150 ? { x: 0, y: 0, w: cal.W, h: cal.H } : b; }
 export function playerZone(cal, side) {
   const b = boxOf(cal, side === 'L' ? [-1.9, 0] : [TL, TL + 1.9], [-0.5, TW + 0.5], [-TABLE_H, 1.15]);
   return b.w < 40 || b.h < 40 ? null : b;
@@ -165,7 +185,7 @@ export function playerZone(cal, side) {
 
 /* ---------- 공 후보(3프레임 비교) ---------- */
 export class BallFinder {
-  constructor(w, h, scale) { this.w = w; this.h = h; this.s = scale; this.buf = []; this.free = []; this.stack = new Int32Array(8192); this.res = []; this.diff = []; this.dup = 0; }
+  constructor(w, h, scale) { this.w = w; this.h = h; this.s = scale; this.buf = []; this.free = []; this.stack = new Int32Array(8192); this.res = []; this.weak = []; this.diff = []; this.dup = 0; }
   reset() { while (this.buf.length) this.free.push(this.buf.shift().g); }
   /** rgba: ImageData.data, f: 프레임 번호(소수 가능) */
   push(rgba, f) {
@@ -182,7 +202,9 @@ export class BallFinder {
       this.diff.push([f, big / c]); if (big / c > 0.3) this.reset();
     }
     this.buf.push({ f, g });
-    if (this.buf.length === 3) { this.res.push([this.buf[1].f, this.find()]); this.free.push(this.buf.shift().g); }
+    const b = this.buf, n = b.length;
+    if (n >= 3) this.res.push([b[n - 2].f, this.find(b[n - 3].g, b[n - 2].g, b[n - 1].g)]);
+    if (n === 5) { this.weak.push([b[2].f, this.find(b[0].g, b[2].g, b[4].g, true)]); this.free.push(b.shift().g); } // 희미한 후보: 나중에 궤적이 지나갈 자리에서만 쓴다
   }
   /** 이어 붙인 자리: 달라진 화소 비율이 앞뒤보다 갑자기 커진 곳 */
   sceneCuts() {
@@ -193,11 +215,11 @@ export class BallFinder {
     }
     return out;
   }
-  find() {
-    const [{ g: p }, { g: c }, { g: q }] = this.buf, w = this.w, h = this.h, m = this.mask || (this.mask = new Uint8Array(w * h)), on = [];
-    const DT = 22, BT = 150;
+  find(p, c, q, weak = false) {
+    const w = this.w, h = this.h, m = this.mask || (this.mask = new Uint8Array(w * h)), on = [];
+    const DT = weak ? 14 : 22, BT = weak ? 115 : 150;
     for (let i = 0, n = w * h; i < n; i++) { const v = c[i]; if (v > BT && v - p[i] > DT && v - q[i] > DT) { m[i] = 1; on.push(i); } }
-    const s2 = this.s * this.s, amin = Math.max(3, 5 * s2), amax = 400 * s2, lim = 60 * this.s, out = [];
+    const s2 = this.s * this.s, amin = weak ? Math.max(2, 2 * s2) : Math.max(3, 5 * s2), amax = (weak ? 260 : 400) * s2, lim = (weak ? 40 : 60) * this.s, out = [];
     if (on.length < 60000) for (const i0 of on) {
       if (m[i0] !== 1) continue;
       let top = 0, area = 0, sx = 0, sy = 0, x0 = w, x1 = 0, y0 = h, y1 = 0; const st = this.stack;
@@ -208,7 +230,12 @@ export class BallFinder {
         for (let dy = -2; dy <= 2; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) continue; for (let dx = -2; dx <= 2; dx++) { const xx = x + dx; if (xx < 0 || xx >= w) continue; const k = yy * w + xx; if (m[k] === 1 && top < 8190) { m[k] = 2; st[top++] = k; } } }
       }
       const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
-      if (area < amin || area > amax || Math.max(bw, bh) > lim || area / (bw * bh) < 0.28) continue;
+      const long = Math.max(bw, bh) > 1.8 * Math.min(bw, bh) && Math.min(bw, bh) < 30 * this.s ? 2.2 : 1; // 빠른 공은 길게 번진다
+      if (area < amin || area > amax * long || Math.max(bw, bh) > lim * long || area / (bw * bh) < 0.28) continue;
+      if (weak) { // 둘레보다 확실히 밝아야 공이다(옷 무늬·글씨는 둘레도 밝다)
+        const X0 = Math.max(0, x0 - 4), X1 = Math.min(w - 1, x1 + 4), Y0 = Math.max(0, y0 - 4), Y1 = Math.min(h - 1, y1 + 4), r = []; for (let x = X0; x <= X1; x += 2) r.push(c[Y0 * w + x], c[Y1 * w + x]); for (let y = Y0; y <= Y1; y += 2) r.push(c[y * w + X0], c[y * w + X1]);
+        if (c[Math.round(sy / area) * w + Math.round(sx / area)] - median(r) < 28 || out.length >= 90) continue;
+      }
       out.push([sx / area, sy / area]);
     }
     for (const i of on) m[i] = 0;
@@ -258,6 +285,70 @@ export function buildTracks(fr, s) {
     }
   }
   return done.concat(active).map((t) => t.p.map(([k, x, y]) => [T[k], x, y]));
+}
+
+/* ---------- 놓친 공 다시 찾기·이어 그리기(PC의 ballrefine·gapfill) ---------- */
+function fitAt(p, t) { // x는 일정 속도, y는 포물선으로 맞춰 t에서의 위치와 속도
+  const t0 = p[p.length - 1][0], u = p.map((q) => q[0] - t0), v = t - t0, poly = (ys, d) => { const A = [], b = []; for (let i = 0; i <= d; i++) { A.push([]); for (let j = 0; j <= d; j++) A[i].push(u.reduce((s, q) => s + q ** (i + j), 0)); b.push(u.reduce((s, q, k) => s + ys[k] * q ** i, 0)); } return solve(A, b); };
+  const cx = poly(p.map((q) => q[1]), 1), cy = p.length >= 4 ? poly(p.map((q) => q[2]), 2) : poly(p.map((q) => q[2]), 1); if (!cx || !cy) return null;
+  return [cx[0] + cx[1] * v, cy[0] + cy[1] * v + (cy[2] || 0) * v * v, cx[1], cy[1] + 2 * (cy[2] || 0) * v];
+}
+export function refineTracks(tracks, weak, s, onBody = () => false) {
+  if (!weak?.length) return { tracks, added: 0 };
+  const F = weak.map((w) => w[0]), at = (f) => { let a = 0, b = F.length; while (a < b) { const m = (a + b) >> 1; if (F[m] < f - 0.01) a = m + 1; else b = m; } return a; }; let added = 0;
+  const pick = (i, x, y, r) => { let m = null; for (const q of weak[i][1]) { const d = hyp(q[0] - x, q[1] - y); if (d < r && (!m || d < m.d)) m = { d, q }; } return m && !onBody(F[i], m.q) ? m.q : null; };
+  const out = tracks.map((tr) => {
+    const e = tr[tr.length - 1]; if (tr.length < 4 || hyp(e[1] - tr[0][1], e[2] - tr[0][2]) < 30 * s) return tr; let p = tr.slice();
+    for (let i = 1; i < p.length; i++) { const a = p[i - 1][0], b = p[i][0]; if (b - a < 1.5 || b - a > 6.5) continue; const near = tr.filter((q) => q[0] > a - 4.5 && q[0] < b + 4.5), ins = []; for (let k = at(a + 0.3); k < F.length && F[k] < b - 0.3; k++) { const g = fitAt(near, F[k]); const q = g && pick(k, g[0], g[1], 14 * s); if (q) ins.push([F[k], q[0], q[1]]); } if (ins.length) { p.splice(i, 0, ...ins); i += ins.length; added += ins.length; } }
+    for (const dir of [1, -1]) { let miss = 0; const st = dir > 0 ? p[p.length - 1][0] : p[0][0]; let k = dir > 0 ? at(st + 0.3) : at(st - 0.3) - 1;
+      for (let n = 0; n < 5 && k >= 0 && k < F.length; n++, k += dir) { if (Math.abs(F[k] - st) > 6) break; const seg = dir > 0 ? p.slice(-5) : p.slice(0, 5).reverse(), g = fitAt(seg, F[k]); if (!g) break; const q = pick(k, g[0], g[1], 12 * s * (1 + 0.3 * n)); if (!q) { if (++miss > 0) break; continue; } if (dir > 0) p.push([F[k], ...q]); else p.unshift([F[k], ...q]); added++; } }
+    return p;
+  });
+  return { tracks: out, added };
+}
+/** 끊긴 궤적 사이를 잇는 그림용 선(계산에는 쓰지 않는다) */
+export function bridge(tracks, fps, s, maxGap = 0.4) {
+  const T = tracks.slice().sort((a, b) => a[0][0] - b[0][0]), out = [], vmax = 160 * s * 30 / fps;
+  for (let i = 1; i < T.length; i++) {
+    const A = T[i - 1], B = T[i]; if (A.length < 3 || B.length < 3) continue; const fa = A[A.length - 1][0], fb = B[0][0], g = fb - fa; if (g <= 1.5 || g > maxGap * fps) continue;
+    const n = Math.max(1, Math.round(g) - 1), ts = Array.from({ length: n }, (_, k) => fa + g * (k + 1) / (n + 1)), ea = ts.map((t) => fitAt(A.slice(-5), t)), eb = ts.map((t) => fitAt(B.slice(0, 5), t)); if (ea.some((v) => !v) || eb.some((v) => !v)) continue;
+    let k = 0; const d = ea.map((v, j) => hyp(v[0] - eb[j][0], v[1] - eb[j][1])); d.forEach((v, j) => { if (v < d[k]) k = j; }); let P;
+    if (d[k] < 25 * s) P = ts.map((t, j) => [t, ...(j <= k ? ea[j] : eb[j]).slice(0, 2)]); else { const p0 = fitAt(A.slice(-5), fa), p1 = fitAt(B.slice(0, 5), fb); P = ts.map((t) => { const q = (t - fa) / g, h0 = 2 * q ** 3 - 3 * q * q + 1, h1 = q ** 3 - 2 * q * q + q, h2 = 3 * q * q - 2 * q ** 3, h3 = q ** 3 - q * q; return [t, h0 * p0[0] + h1 * p0[2] * g + h2 * p1[0] + h3 * p1[2] * g, h0 * p0[1] + h1 * p0[3] * g + h2 * p1[1] + h3 * p1[3] * g]; }); }
+    P = [A[A.length - 1], ...P, B[0]]; if (P.some((q, j) => j && hyp(q[1] - P[j - 1][1], q[2] - P[j - 1][2]) > vmax * Math.max(1, q[0] - P[j - 1][0]))) continue; out.push(P);
+  }
+  return out;
+}
+function bodyTest(poses, fps, s) { // 팔·몸 위의 흰 점은 공으로 보지 않는다
+  if (!poses.length) return () => false; const T = poses.map((p) => p.t);
+  return (f, [x, y]) => {
+    const t = f / fps; let a = 0, b = T.length; while (a < b) { const m = (a + b) >> 1; if (T[m] < t) a = m + 1; else b = m; } const i = a > 0 && (a >= T.length || t - T[a - 1] < T[a] - t) ? a - 1 : a; if (i >= T.length || Math.abs(T[i] - t) > 0.09) return false;
+    for (const { k } of poses[i].people) { for (const [e, w] of [[13, 15], [14, 16]]) if (k[e][2] > 0.45 && k[w][2] > 0.45) { const dx = k[w][0] - k[e][0], dy = k[w][1] - k[e][1], u = Math.max(0, Math.min(1, ((x - k[e][0]) * dx + (y - k[e][1]) * dy) / (dx * dx + dy * dy || 1))); if (hyp(k[e][0] + u * dx - x, k[e][1] + u * dy - y) < 11 * s) return true; } const c = [11, 12, 23, 24].map((j) => k[j]).filter((q) => q[2] > 0.45); if (c.length === 4 && x > Math.min(...c.map((q) => q[0])) - 6 * s && x < Math.max(...c.map((q) => q[0])) + 6 * s && y > Math.min(...c.map((q) => q[1])) && y < Math.max(...c.map((q) => q[1]))) return true; }
+    return false;
+  };
+}
+
+/** 팔·다리에 붙어 움직이는 흰 점(손목 밴드·무릎 보호대)을 공 궤적에서 뺀다 */
+function dropLimb(tracks, poses, fps) {
+  if (!poses.length) return tracks; const T = poses.map((p) => p.t), LS = [[13, 15, 0.45], [14, 16, 0.45], [11, 13, 0], [12, 14, 0], [23, 25, 0], [24, 26, 0], [25, 27, 0], [26, 28, 0]];
+  return tracks.filter((tr) => {
+    if (tr.length < 4) return true; let n = 0, on = 0, inb = 0, tr0 = 0;
+    for (const [f, x, y] of tr) {
+      const t = f / fps; let a = 0, b = T.length; while (a < b) { const m = (a + b) >> 1; if (T[m] < t) a = m + 1; else b = m; } const i = a > 0 && (a >= T.length || t - T[a - 1] < T[a] - t) ? a - 1 : a; if (i >= T.length || Math.abs(T[i] - t) > 0.09) continue; n++;
+      for (const { k } of poses[i].people) { const tor = hyp((k[11][0] + k[12][0] - k[23][0] - k[24][0]) / 2, (k[11][1] + k[12][1] - k[23][1] - k[24][1]) / 2); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const q of k) if (q[2] > 0.25) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } if (x > x0 - 0.3 * tor && x < x1 + 0.3 * tor && y > y0 - 0.3 * tor && y < y1 + 0.3 * tor) { inb++; tr0 = tor; }
+        if (LS.some(([p, q, e]) => { if (k[p][2] < 0.4 || k[q][2] < 0.4) return false; const dx = (k[q][0] - k[p][0]) * (1 + e), dy = (k[q][1] - k[p][1]) * (1 + e), u = Math.max(0, Math.min(1, ((x - k[p][0]) * dx + (y - k[p][1]) * dy) / (dx * dx + dy * dy || 1))); return hyp(k[p][0] + u * dx - x, k[p][1] + u * dy - y) < 0.17 * tor; })) { on++; break; } }
+    }
+    const a = tr[0], b = tr[tr.length - 1], v = hyp(b[1] - a[1], b[2] - a[2]) / ((b[0] - a[0]) / fps); // 몸 둘레에서 몸만큼 느리게 움직이면 몸 윤곽이다
+    return !(n >= 3 && (on / n > 0.6 || inb / n > 0.7 && v < 4.5 * tr0));
+  });
+}
+/** 고른 사람의 손 근처에서 출발해 반대쪽으로 날아간 공 = 친 공 */
+export function hitsOf(tracks, series, cal, side, fps) {
+  const a = project(cal.P, [0, TW / 2, 0]), b = project(cal.P, [TL, TW / 2, 0]), X = [b[0] - a[0], b[1] - a[1]], L2 = X[0] ** 2 + X[1] ** 2, sg = side === 'L' ? 1 : -1, out = [];
+  for (const tr of tracks) {
+    if (tr.length < 4) continue; const e = tr[tr.length - 1], go = ((e[1] - tr[0][1]) * X[0] + (e[2] - tr[0][2]) * X[1]) / L2 * sg, dt = (e[0] - tr[0][0]) / fps; if (go < 0.1 || go / dt < 0.8) continue; const t = tr[0][0] / fps; let m = null; for (const p of series) { const d = Math.abs(p.t - t); if (d < 0.12 && (!m || d < m.d)) m = { d, k: p.k }; } if (!m) continue;
+    const k = m.k, tor = hyp((k[11][0] + k[12][0] - k[23][0] - k[24][0]) / 2, (k[11][1] + k[12][1] - k[23][1] - k[24][1]) / 2), d = Math.min(...[15, 16].filter((j) => k[j][2] > 0.3).map((j) => hyp(k[j][0] - tr[0][1], k[j][1] - tr[0][2]))); if (d < 1.3 * tor && (!out.length || t - out[out.length - 1] > 0.4)) out.push(t);
+  }
+  return out;
 }
 
 /* ---------- 바운드 ---------- */
@@ -442,9 +533,9 @@ function playerStats(s, wins, side, dur, poseN) {
 }
 
 /* ---------- 전체 정리 ---------- */
-export function summarize({ frames, cuts = [], poses = [], cal, fps, scale, dur }) {
+export function summarize({ frames, weak = [], cuts = [], poses = [], cal, fps, scale, dur }) {
   const cs = cuts.map((f) => f / fps);
-  const fr = declutter(dropStatic(frames, 8 * scale), 22 * scale), tracks = buildTracks(fr, scale), bs = bounces(tracks, cal, fps, scale), st = strokesOf(bs, fps), R = ralliesOf(st, tracks, fps, cs);
+  const fr = declutter(dropStatic(frames, 8 * scale), 22 * scale), t0 = dropLimb(buildTracks(fr, scale), poses, fps), { tracks, added } = refineTracks(t0, weak, scale, bodyTest(poses, fps, scale)), bs = bounces(t0, cal, fps, scale), st = strokesOf(bs, fps), R = ralliesOf(st, t0, fps, cs); // 바운드·속도는 또렷한 공으로만 계산하고, 다시 찾은 공은 궤적 그림에 쓴다
   const rallies = R.map((r, i) => ({ n: i + 1, start: r[0].t, end: r[r.length - 1].t, hits: r[r.length - 1].order, seen: r.length, max: Math.max(0, ...r.map((s) => s.kmh || 0)) || null }));
   R.forEach((r, i) => r.forEach((s) => { s.rally = i + 1; }));
   const strokes = R.flat(), wins = rallies.map((r) => [r.start - 1, r.end + 1]), pl = locatePlayers(poses, cal), players = {};
@@ -452,7 +543,7 @@ export function summarize({ frames, cuts = [], poses = [], cal, fps, scale, dur 
     const q = strokes.filter((s) => s.h === h), v = q.filter((s) => !s.serve && s.kmh != null).map((s) => s.kmh);
     players[h] = { ...playerStats(pl[h], wins, h, dur, poses.length), strokes: q.length, serves: rallies.filter((_, i) => R[i][0].serve && R[i][0].h === h).length, speed: v.length >= 3 ? { n: v.length, med: median(v), max: Math.max(...v) } : null, land: q.map((s) => [s.x, s.y]) };
   }
-  return { fps, dur, scale, tracks, bounces: bs.map((b) => ({ t: b.t, x: b.x, y: b.y, u: b.J[0], v: b.J[1], h: b.h })), strokes, rallies, players, series: pl, hitsMean: rallies.length ? mean(rallies.map((r) => r.hits)) : 0, hitsMax: Math.max(0, ...rallies.map((r) => r.hits)), cuts: cs };
+  return { fps, dur, scale, tracks, refined: added, bounces: bs.map((b) => ({ t: b.t, x: b.x, y: b.y, u: b.J[0], v: b.J[1], h: b.h })), strokes, rallies, players, series: pl, hitsMean: rallies.length ? mean(rallies.map((r) => r.hits)) : 0, hitsMax: Math.max(0, ...rallies.map((r) => r.hits)), cuts: cs };
 }
 
 /* ---------- 선수만 분석(탁구대가 안 보이는 레슨 영상) ---------- */
