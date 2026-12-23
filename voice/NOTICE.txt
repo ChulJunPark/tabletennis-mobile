@@ -1,0 +1,4 @@
+Supertonic 3 (Supertone Inc.) - code: MIT, model weights: OpenRAIL-M.
+int8 ONNX conversion distributed by the sherpa-onnx project (k2-fsa).
+https://github.com/supertone-inc/supertonic   https://huggingface.co/Supertone/supertonic-3
+The use-based restrictions of the OpenRAIL-M license apply to anyone who uses these weights.

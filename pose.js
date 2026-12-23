@@ -6,6 +6,7 @@ const MAP = [0, -1, 1, -1, -1, 2, -1, 3, 4, -1, -1, 5, 6, 7, 8, 9, 10, -1, -1, -
 let O = null, SP = null, SD = null, threads = 0, busy = null;
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true, alpha: false }); x.imageSmoothingQuality = 'medium'; return x; };
 let XP, XD; const FP = new Float32Array(3 * PW * PH), FD = new Float32Array(3 * DS * DS);
+export const ortNow = () => O;
 export const poseKind = () => SP ? `RTMPose-m (CPU ${threads}개)` : '';
 const at = (p) => new URL(p, import.meta.url).href;
 const late = (p, ms, m) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(m)), ms))]);

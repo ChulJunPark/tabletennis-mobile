@@ -2,3 +2,7 @@ pose.a.onnx + pose.b.onnx(둘로 나눔): RTMPose-m body8 halpe26 256x192 (OpenM
 det.onnx: YOLOX-tiny HumanArt 416x416 (OpenMMLab MMDetection/MMPose, Apache License 2.0). 가중치를 16비트로 저장하도록 바꿈.
 https://github.com/open-mmlab/mmpose
 Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+ocr_det.onnx, ocr_rec.onnx, py/chars.txt: PP-OCRv3 (PaddleOCR, Apache License 2.0). https://github.com/PaddlePaddle/PaddleOCR
+ball.onnx: 이 프로그램에서 만든 공 판별 신경망.
+vendor/py: Pyodide (Mozilla Public License 2.0, https://github.com/pyodide/pyodide), CPython 표준 라이브러리(PSF License), NumPy(BSD 3-Clause).

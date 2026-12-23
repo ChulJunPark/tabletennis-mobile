@@ -1,11 +1,11 @@
 {
- "name": "탁구 간단 분석",
+ "name": "탁구 분석",
  "short_name": "탁구 분석",
  "id": "./",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "orientation": "portrait",
+ "orientation": "any",
  "background_color": "#071a42",
  "theme_color": "#0b2c6b",
  "icons": [

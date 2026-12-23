@@ -83,8 +83,12 @@ function camP(q, cx, cy) { // q = [r3, t3, ln f]
   for (let j = 0; j < 4; j++) { const c = j < 3 ? [R[j], R[3 + j], R[6 + j]] : t; P[j] = f * c[0] + cx * c[2]; P[4 + j] = f * c[1] + cy * c[2]; P[8 + j] = c[2]; }
   return { P, R, t, f };
 }
+// 휴대폰 렌즈: 0.5배·1배·2배·4~5배에서 초점거리/긴 변. 모서리만으로는 원근이 모호할 때 이 값들 쪽으로 당긴다(중계 화면처럼 다른 렌즈면 넓게 허용).
+const LENS = [0.4, 0.76, 1.52, 3.2].map(Math.log);
+const lens = (l) => { const n = Math.min(...LENS.map((m) => Math.abs(l - m))) / 0.1, w = (l - Math.log(1.15)) / 0.6; return [Math.min(n, Math.hypot(1.2, 0.6 * w)), 0.5 * w]; };
 /** corners: [왼쪽 끝-앞, 왼쪽 끝-뒤, 오른쪽 끝-뒤, 오른쪽 끝-앞]. net: 네트 윗선 양 끝을 직접 맞췄을 때 [{side:0|1, x, y}] */
-export function calibrate(corners, W, H, net = [], seen = null) { // seen: 모서리 대신 실제로 찍은 점 [[세계 좌표], [화면 좌표]]
+export function calibrate(corners, W, H, net = [], seen = null, lock = 0) { // lock: 초점거리를 이 값(긴 변 대비) 가까이로 묶는다
+  // seen: 모서리 대신 실제로 찍은 점 [[세계 좌표], [화면 좌표]]
   const cx = W / 2, cy = H / 2, h = homography(WORLD, corners);
   if (!h) return null;
   const col = (j) => [h[j] - cx * h[6 + j], h[3 + j] - cy * h[6 + j], h[6 + j]];
@@ -95,8 +99,8 @@ export function calibrate(corners, W, H, net = [], seen = null) { // seen: 모�
   const obs = (seen ? seen.map(([X, c]) => [X, c, 1]) : corners.map((c, i) => [WORLD[i], c, 1])).concat(net.map((n) => [[TL / 2, n.side ? TW + NET : -NET, NET], [n.x, n.y], 1]));
   const sig = 1.5 * D / 1920;
   let best = null;
-  for (const f of [...cand, 0.75 * D, 1.15 * D, 1.8 * D, 2.8 * D]) {
-    if (!(f > 0.4 * D && f < 6 * D)) continue;
+  for (const f of [...cand, 0.4 * D, 0.75 * D, 1.15 * D, 1.8 * D, 2.8 * D]) {
+    if (!(f > 0.3 * D && f < 6 * D)) continue;
     const k = [[h1[0] / f, h1[1] / f, h1[2]], [h2[0] / f, h2[1] / f, h2[2]], [h3[0] / f, h3[1] / f, h3[2]]];
     let l = 2 / (hyp(...k[0]) + hyp(...k[1])); if (k[2][2] * l < 0) l = -l;
     let r1 = k[0].map((v) => v * l), r2 = k[1].map((v) => v * l); const t = k[2].map((v) => v * l);
@@ -106,7 +110,7 @@ export function calibrate(corners, W, H, net = [], seen = null) { // seen: 모�
     const s = lm((q) => {
       const { P } = camP(q, cx, cy), o = [];
       for (const [X, u, w] of obs) { const p = project(P, X); o.push((p[0] - u[0]) / sig * w, (p[1] - u[1]) / sig * w); }
-      o.push((q[6] - Math.log(f0)) / 0.6); return o;
+      if (lock) o.push((q[6] - Math.log(D * lock)) / 0.02); else o.push(...lens(q[6] - Math.log(D))); return o;
     }, [...invRodrigues(R), ...t, Math.log(f)], { iters: 60 });
     const c = camP(s.p, cx, cy), ok = WORLD.every((X) => project(c.P, X)[2] > 0);
     if (ok && (!best || s.cost < best.cost)) best = { ...c, cost: s.cost };
@@ -117,6 +121,39 @@ export function calibrate(corners, W, H, net = [], seen = null) { // seen: 모�
   const err = Math.max(...(seen || corners.map((c, i) => [WORLD[i], c])).map(([X, c]) => { const p = project(P, X); return hyp(p[0] - c[0], p[1] - c[1]); }));
   if (seen) corners = WORLD.map((X) => project(P, X).slice(0, 2));
   return { P, R, t, f, cam, W, H, err, cost: best.cost, corners };
+}
+/** 손으로 놓은 탁구대를 화면 속 흰 선에 맞춘다. 탁구대 전체를 한 덩어리로 움직이므로 모서리나 변 일부가 사람에게 가려도 된다.
+ *  im: {data(rgba), width, height} → {cal, corners, seen(0~1), moved} 또는 null(선이 충분히 안 보임) */
+export function snapCal(im, cal0, reach = 0.03) { // im이 배열이면 [{im, M}] 여러 장면을 함께 본다(M: 그 장면 → 기준 화면)
+  const IM = (Array.isArray(im) ? im : [{ im, M: [1, 0, 0, 0] }]).map(({ im, M }) => { const q = M[0] ** 2 + M[1] ** 2; return { d: im.data, A: M[0] / q, B: M[1] / q, x: M[2], y: M[3] }; }), { width: W, height: H } = Array.isArray(im) ? im[0].im : im; let d, V;
+  const cx = W / 2, cy = H / 2, D = Math.max(W, H), at = (u, v) => { u -= V.x; v -= V.y; const x = Math.round(V.A * u + V.B * v), y = Math.round(V.A * v - V.B * u); return x < 0 || y < 0 || x >= W || y >= H ? -1 : (y * W + x) * 4; };
+  const col = (P) => { const o = []; for (let a = 0.08; a < 0.95; a += 0.045) for (let b = 0.1; b < 0.95; b += 0.09) { const p = project(P, [a * TL, b * TW, 0]), i = at(p[0], p[1]); if (i >= 0) o.push([d[i], d[i + 1], d[i + 2]]); } return o; };
+  const med3 = (C) => { let m = [0, 1, 2].map((k) => median(C.map((c) => c[k]))); for (let r = 0; r < 3; r++) { const I = C.filter((c) => hyp(...c.map((v, k) => v - m[k])) < 60); if (I.length < 12) break; m = [0, 1, 2].map((k) => median(I.map((c) => c[k]))); } return m; };
+  const LN = [[[0, 0.01], [TL, 0.01], 1], [[0, TW - 0.01], [TL, TW - 0.01], 1], [[0.01, 0], [0.01, TW], 1], [[TL - 0.01, 0], [TL - 0.01, TW], 1], [[0, TW / 2], [TL, TW / 2], 0.5]];
+  let q = [...invRodrigues(cal0.R), ...cal0.t, Math.log(cal0.f)], seen = 0, sides = [];
+  const TC = IM.map((v) => { V = v; d = v.d; return med3(col(cal0.P)); }); let T0;
+  for (const R of [reach * D, reach * D * 0.6, reach * D * 0.3, reach * D * 0.15, 5 * D / 1280, 4 * D / 1280]) {
+    const { P } = camP(q, cx, cy), ob = []; const cnt = LN.map(() => 0), N = 44;
+    IM.forEach((v, vi) => { V = v; d = v.d; T0 = TC[vi]; LN.forEach(([a, b, wt], li) => { for (let k = 0; k <= N; k++) {
+      const u = k / N, X = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, 0], p = project(P, X), e = project(P, [X[0] + (b[0] - a[0]) * 0.01, X[1] + (b[1] - a[1]) * 0.01, 0]); if (!(p[2] > 0.1)) continue;
+      const l = hyp(e[0] - p[0], e[1] - p[1]) || 1; let n = [-(e[1] - p[1]) / l, (e[0] - p[0]) / l]; const c = project(P, [TL / 2, TW / 2, 0]); if (li < 4 && n[0] * (c[0] - p[0]) + n[1] * (c[1] - p[1]) < 0) n = [-n[0], -n[1]]; // 탁구대 안쪽
+      const g = Math.max(2, Math.min(9, (li < 4 ? 0.02 : 0.006) * hyp(P[0] * n[0] + P[4] * n[1], P[1] * n[0] + P[5] * n[1]) / p[2] * 0.75 + 1.5)); let m = null;
+      for (let s = -R; s <= R; s += 0.5) { const o = at(p[0] + n[0] * s, p[1] + n[1] * s), i1 = at(p[0] + n[0] * (s + g), p[1] + n[1] * (s + g)), i2 = at(p[0] + n[0] * (s + 1.7 * g), p[1] + n[1] * (s + 1.7 * g)), o1 = at(p[0] + n[0] * (s - g), p[1] + n[1] * (s - g)); if (o < 0 || i1 < 0 || i2 < 0 || o1 < 0) continue;
+        const near = (i) => hyp(d[i] - T0[0], d[i + 1] - T0[1], d[i + 2] - T0[2]); if (near(i1) > 75 || near(i2) > 75 || (li === 4 && near(o1) > 75)) continue; // 안쪽은 탁구대 색
+        const w = Math.min(d[o], d[o + 1], d[o + 2]), v = w - Math.min(d[i1], d[i1 + 1], d[i1 + 2]), z = w - Math.min(d[o1], d[o1 + 1], d[o1 + 2]); if (v < 24 || z < (li < 4 ? 4 : 18)) continue; const sc = Math.min(v, 90) * (z > 20 ? 1 : 0.6) * Math.exp(-((s / R) ** 2) * 0.7); if (!m || sc > m.sc) m = { sc, s }; }
+      if (m) { ob.push({ X, n, c: n[0] * (p[0] + n[0] * m.s) + n[1] * (p[1] + n[1] * m.s), w: wt }); cnt[li]++; } } }); });
+    sides = cnt.map((c) => c / (N + 1) / IM.length); seen = ob.length / (5 * (N + 1)) / IM.length; if (ob.length < 45 * Math.sqrt(IM.length) || sides.slice(0, 4).filter((v) => v > 0.12).length < 3) return null;
+    const sig = Math.max(1, R / 12), anch = (R > 0.012 * D ? 0.02 : 0.004) * Math.sqrt(IM.length), w0 = WORLD.map((X) => project(P, X));
+    for (let it = 0; it < 3; it++) { const cur = camP(q, cx, cy).P, W2 = ob.map((o) => { const p = project(cur, o.X), e = (o.n[0] * p[0] + o.n[1] * p[1] - o.c) / (2.2 * sig); return o.w / (1 + e * e); });
+      q = lm((z) => { const c = camP(z, cx, cy).P, r = ob.map((o, i) => { const p = project(c, o.X); return (o.n[0] * p[0] + o.n[1] * p[1] - o.c) / sig * W2[i]; }); WORLD.forEach((X, i) => { const p = project(c, X); r.push((p[0] - w0[i][0]) * anch, (p[1] - w0[i][1]) * anch); }); r.push(...lens(z[6] - Math.log(D)).map((v) => v * 1.5 * Math.sqrt(IM.length))); return r; }, q, { iters: 12 }).p; }
+  }
+  const { P, R, t, f } = camP(q, cx, cy), cam = [0, 1, 2].map((j) => -(R[j] * t[0] + R[3 + j] * t[1] + R[6 + j] * t[2])), corners = WORLD.map((X) => project(P, X).slice(0, 2)), moved = Math.max(...corners.map((c, i) => hyp(c[0] - cal0.corners[i][0], c[1] - cal0.corners[i][1])));
+  if (!(cam[2] > 0.05) || moved > 3.2 * reach * D || !(f > 0.25 * D && f < 8 * D)) return null; return { cal: { P, R, t, f, cam, W, H, err: 0, cost: 0, corners }, corners, seen, sides, moved };
+}
+/** 렌즈 배율을 바꿔 가며 여러 번 맞춰 흰 선이 가장 많이 겹치는 답을 고른다 */
+export function snapBest(im, corners, reach) {
+  let best = null; const z = Array.isArray(im) ? im[0].im : im; for (const L of [0, 0.4, 0.76, 1.1, 1.52, 3.2]) { const c = calibrate(corners, z.width, z.height, [], null, L); if (!c || !(c.cam[2] > 0)) continue; c.corners = WORLD.map((X) => project(c.P, X).slice(0, 2)); const s = snapCal(im, c, reach); if (s && (!best || s.seen > best.seen + 0.01)) best = s; }
+  if (best) best.moved = Math.max(...best.corners.map((c, i) => hyp(c[0] - corners[i][0], c[1] - corners[i][1]))); return best;
 }
 export function toPlane(cal, u, v, z = 0) {
   const P = cal.P, m = inv3([P[0], P[1], P[2] * z + P[3], P[4], P[5], P[6] * z + P[7], P[8], P[9], P[10] * z + P[11]]), q = mv3(m, [u, v, 1]);
@@ -521,7 +558,7 @@ export function posture(k) {
   if (ok(11, 12, 23, 24, 27, 28)) { const s = mid(k[11], k[12]), h = mid(k[23], k[24]); o.stance = hyp(k[27][0] - k[28][0], k[27][1] - k[28][1]) / (hyp(s[0] - h[0], s[1] - h[1]) + 1e-6); }
   return o;
 }
-function playerStats(s, wins, side, dur, poseN) {
+export function playerStats(s, wins, side, dur, poseN) {
   if (s.length < 8) return { ok: false, n: s.length };
   const t = s.map((p) => p.t), x = smooth(s.map((p) => p.x)), y = smooth(s.map((p) => p.y)), inR = (q) => wins.some(([a, b]) => q >= a && q <= b);
   const lat = path(t, [y], 0.1), fi = s.map((p, i) => i).filter((i) => s[i].feet), tot = path(fi.map((i) => t[i]), [fi.map((i) => x[i]), fi.map((i) => y[i])], 0.15);

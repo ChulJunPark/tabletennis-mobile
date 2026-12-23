@@ -33,10 +33,11 @@ export class Follower {
   async acquire(fr, all) { // 사람 찾기 → 고른 사람에게 배정
     const D = await this.api.detect(fr); this.det = fr.t; this.nDet++; const pairs = [];
     for (const q of this.T) {
-      const lost = !q.k; D.forEach((d, i) => {
-        const sc = this.sigCost(q, d.sig); let c = sc; const dt = fr.t - q.t;
-        if (q.box && dt < 2.5) { const a = cen(q.box), b = cen(d), g = hyp(a[0] - b[0], a[1] - b[1]) / q.box.h; if (g > 0.5 + 1.6 * dt) return; c += 0.6 * g + 0.4 * Math.abs(Math.log(d.h / q.box.h)); }
-        else { const s = q.seeds?.length ? q.seeds.reduce((m, x) => Math.abs(x.t - fr.t) < Math.abs(m.t - fr.t) ? x : m) : null; if (s) { const a = cen(s.box), b = cen(d), g = hyp(a[0] - b[0], a[1] - b[1]) / s.box.h; if (g > 3.5) return; const z = Math.abs(Math.log(d.h / s.box.h)); if (z > 0.8) return; c += 0.12 * g + 0.4 * z; } }
+      const F = q.fit ? D.map((d) => q.fit(d)) : null, top = F ? Math.max(0.02, ...F) : 1, off = F && q.box && fr.t - q.t < 2.5 && top > 0.15 && q.fit(q.box) < 0.3 * top; // 자리·크기가 선수답지 않은 사람(볼보이·심판)을 따라가고 있으면 놓고 다시 고른다
+      const lost = !q.k || off; D.forEach((d, i) => {
+        const sc = this.sigCost(q, d.sig); let c = sc + (F ? 0.7 * (1 - F[i] / top) : 0); const dt = fr.t - q.t;
+        if (q.box && dt < 2.5 && !off) { const a = cen(q.box), b = cen(d), g = hyp(a[0] - b[0], a[1] - b[1]) / q.box.h; if (g > 0.5 + 1.6 * dt) return; c += 0.6 * g + 0.4 * Math.abs(Math.log(d.h / q.box.h)); }
+        else if (!F || top < 0.15) { const s = q.seeds?.length ? q.seeds.reduce((m, x) => Math.abs(x.t - fr.t) < Math.abs(m.t - fr.t) ? x : m) : null; if (s) { const a = cen(s.box), b = cen(d), g = hyp(a[0] - b[0], a[1] - b[1]) / s.box.h; if (g > 3.5) return; const z = Math.abs(Math.log(d.h / s.box.h)); if (z > 0.8) return; c += 0.12 * g + 0.4 * z; } }
         if (sc > (lost ? 0.72 : 0.85)) return; if (q.inSide && !q.inSide(d)) return; pairs.push([c, q, i]);
       });
     }
