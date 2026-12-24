@@ -5,6 +5,7 @@ import { initBall, BallPipe, Cam, Hide, camAt, toRef, toView } from './track.js'
 import { make, thumb, plan, stagePaint, lengthOf } from './film.js';
 import { docSections } from './doc.js';
 import { Talk } from './talk.js';
+import * as RP from './report.js';
 import { Coach, keywords, replayBadge } from './coach.js';
 import { think, warm, rest, board } from './think.js';
 import { Follower, groupPeople, boxAt, polish, reliability, coreV } from './people.js';
@@ -33,10 +34,10 @@ $('#rot').onclick = () => { turned = !turned; layout(); };
 /** 누른 자리를 요소 안 좌표(0~1)로. 앱을 돌려 놓았을 때도 맞다 */
 const local = (el, e) => { const r = el.getBoundingClientRect(); return turned ? [(e.clientY - r.top) / r.height, (r.right - e.clientX) / r.width] : [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
 const toTop = (smooth) => { const o = { top: 0, behavior: smooth ? 'smooth' : 'auto' }; turned ? $('#scr').scrollTo(o) : scrollTo(o); };
-const TT = { home: '탁구 분석', range: '분석 구간', table: '탁구대 지정', check: '사람·관절 확인', run: '분석 중', res: '분석 결과', make: '썸네일·영상 만들기' };
+const TT = { home: '탁구 분석', range: '분석 구간', table: '탁구대 지정', check: '사람·관절 확인', run: '분석 중', res: '분석 결과', make: '썸네일·영상 만들기', img: '결과 이미지' };
 let step = 'home', talk = null;
-function show(s) { step = s; for (const k in TT) $('#s-' + k).hidden = k !== s; $('#ttl').textContent = TT[s]; $('#back').hidden = s === 'home' || s === 'run'; if (s !== 'make') $('#s-make').innerHTML = ''; if (s !== 'res') talk?.close(); vid.pause(); $('#rv').pause(); toTop(); if (s === 'home') recents(); if (s === 'table') tableOpen(); if (s === 'check') checkOpen(); else kStop(); if (s === 'range') requestAnimationFrame(drawSegs); }
-$('#back').onclick = () => step === 'make' ? (A.busy ? toast('영상을 만드는 중입니다. 먼저 중지해 주세요.') : result()) : show(step === 'range' ? 'home' : step === 'table' ? 'range' : step === 'check' ? 'table' : A.R?.old ? 'home' : 'check');
+function show(s) { step = s; for (const k in TT) $('#s-' + k).hidden = k !== s; $('#ttl').textContent = TT[s]; $('#back').hidden = s === 'home' || s === 'run'; if (s !== 'make') $('#s-make').innerHTML = ''; if (s !== 'img') imgClear(); if (s !== 'res') talk?.close(); vid.pause(); $('#rv').pause(); toTop(); if (s === 'home') recents(); if (s === 'table') tableOpen(); if (s === 'check') checkOpen(); else kStop(); if (s === 'range') requestAnimationFrame(drawSegs); }
+$('#back').onclick = () => step === 'img' ? result() : step === 'make' ? (A.busy ? toast('영상을 만드는 중입니다. 먼저 중지해 주세요.') : result()) : show(step === 'range' ? 'home' : step === 'table' ? 'range' : step === 'check' ? 'table' : A.R?.old ? 'home' : 'check');
 const vid = $('#vid');
 
 /* ---------- 1. 영상 고르기 ---------- */
@@ -325,7 +326,7 @@ async function analyze() {
   if (les || person) { const s = per[R.stu || 'P'], past = await pastLessons(L.name); $('#ps').textContent = '스윙과 자세를 코치 기준으로 분석하고 있습니다.'; await pause();
     try { if (s.length > 20) R.lesson = await think({ job: 'lesson', person: { ...L, techs: L.tech ? [L.tech] : null, name: stuName(), hand: { 오른손: 'R', 왼손: 'L' }[L.hand] || '' }, series: flat(person ? ref(s) : ref(s)), occ: occP, fps, W: A.W, H: A.H, date: A.info?.date || today(), title: A.info?.title || '', note: L.memo || '', past }); } catch (e) { console.error(e); errs.push('레슨 분석: ' + e.message); } R.who = L; }
   R.took = (performance.now() - t0) / 1000; R.rate = R.took / T; R.errs = errs; R.hidden = hidden; LS.set('rate2', R.rate); LS.set('rate_' + A.mode + '_' + A.qual, R.rate); quit(); A.R = R;
-  prep(); await keep(slim(A.R)); result();
+  prep(); $('#ps').textContent = '결과 이미지에 넣을 장면을 고르고 있습니다.'; await shoot(R); await keep(record(R)); result();
 }
 /** 화면 점수판 읽기: 랠리마다 점수판이 보일 만한 순간을 꺼내 읽는다. 점수판이 없는 영상이면 몇 장면만 보고 그만둔다 */
 async function readBoards(job) { const t0 = performance.now();
@@ -339,7 +340,7 @@ function fixScore(n) {
   const R = A.R, v = R.out.tl.score?.rallies?.[n]?.after || [0, 0, 0, 0], nm = R.names; if (!A.mjob) return toast('영상을 다시 분석한 직후에만 고칠 수 있습니다.');
   sheet(`<h2>${n}번 랠리가 끝난 뒤 점수</h2><div class="names">${[['L', 0], ['R', 1]].map(([h, i]) => `<div><b>${esc(nm[h])}</b><label><span>게임</span><input id="x${i}" type="number" inputmode="numeric" min="0" max="4" value="${v[i]}"></label><label><span>점수</span><input id="x${i + 2}" type="number" inputmode="numeric" min="0" max="40" value="${v[i + 2]}"></label></div>`).join('')}</div><button class="big" id="ok">이 점수로 다시 계산</button><button id="no" class="wide">취소</button>`, (c) => {
     c.querySelector('#no').onclick = closeSheet; c.querySelector('#ok').onclick = async (e) => { const q = [0, 1, 2, 3].map((i) => Math.max(0, parseInt($('#x' + i).value) || 0)); e.target.disabled = true; e.target.textContent = '계산하는 중입니다.'; A.mjob.fixes = { ...A.mjob.fixes, [n]: q };
-      try { const b = R.out.board, o = await think(A.mjob), g = o.tl.score?.rallies?.[n]?.after; if (!g || q.some((x, i) => x !== g[i])) { delete A.mjob.fixes[n]; closeSheet(); return toast('넣은 점수가 앞뒤 랠리나 점수판과 이어지지 않아 그대로 두었습니다. 게임과 점수 칸을 확인해 주세요.'); } R.out = o; R.out.board = b; closeSheet(); await keep(slim(R)); body(); talk.load(R); toast('점수를 고쳤습니다.'); } catch (x) { closeSheet(); toast('고치지 못했습니다: ' + x.message); } };
+      try { const b = R.out.board, o = await think(A.mjob), g = o.tl.score?.rallies?.[n]?.after; if (!g || q.some((x, i) => x !== g[i])) { delete A.mjob.fixes[n]; closeSheet(); return toast('넣은 점수가 앞뒤 랠리나 점수판과 이어지지 않아 그대로 두었습니다. 게임과 점수 칸을 확인해 주세요.'); } R.out = o; R.out.board = b; closeSheet(); await keep(record(R)); body(); talk.load(R); toast('점수를 고쳤습니다.'); } catch (x) { closeSheet(); toast('고치지 못했습니다: ' + x.message); } };
   });
 }
 function scoreHtml(R) {
@@ -425,11 +426,11 @@ const coachOf = (R) => { if (R.old || R.out || !R.lesson?.result?.strokes?.lengt
 /** 다시 보기에서 크게 보여 줄 자리: 득점 선수의 가운데 */
 function focusOf(R, h, a, b) { const xs = [], ys = [], hs = []; for (let t = a; t <= b; t += 0.1) { const q = boxesAt(R, t)[h]; if (q) { xs.push(q.x + q.w / 2); ys.push(q.y + q.h / 2); hs.push(q.h); } } if (hs.length < 3) return { x: R.W / 2, y: R.H / 2, z: 1.15 }; const m = (v) => v.sort((p, q) => p - q)[v.length >> 1]; return { x: m(xs) * 0.8 + R.W / 2 * 0.2, y: m(ys), z: Math.max(1.15, Math.min(1.7, 0.72 * R.H / m(hs))) }; }
 /** 어느 순간의 관절·공·바운드를 그린다. x는 원본 화면 좌표로 맞춰져 있어야 한다(결과 화면·썸네일·영상이 함께 쓴다) */
-function paintAt(rx, R, t, u, OV) {
+function paintAt(rx, R, t, u, OV) { const TR = OV.trail || 0.4;
   const s = R.sum; if (OV.pose) { const raw = s ? s.raw : { P: R.person.series }; for (const g in raw) { const k = between(raw[g], t); if (k) bones(rx, k, s ? colr(g, R) : CL.L, 2.6 * u, true); } }
   if (!s) return; const MI = camAt(R.cam, t), V = (x, y) => toView(MI, x, y);
   if (OV.land) for (const c of s.bounces) { const d = t - c.t; if (d >= 0 && d < 1.2) { rx.globalAlpha = 1 - d / 1.2; rx.beginPath(); rx.setLineDash(c.est ? [3 * u, 3 * u] : []); rx.ellipse(...V(c.u, c.v), 11 * u, 5.5 * u, 0, 0, 7); rx.lineWidth = 2.5 * u; rx.strokeStyle = colr(c.h, R); rx.stroke(); } } rx.globalAlpha = 1; rx.setLineDash([]);
-  if (OV.ball) for (const g of s.tr) { if (g[0][0] > t || g[g.length - 1][0] < t - 0.4) continue; const p = g.filter((q) => q[0] <= t + 0.005 && q[0] > t - 0.4).map((q) => [q[0], ...V(q[1], q[2])]); for (let i = 1; i < p.length; i++) { rx.globalAlpha = 0.25 + 0.75 * i / p.length; rx.beginPath(); rx.moveTo(p[i - 1][1], p[i - 1][2]); rx.lineTo(p[i][1], p[i][2]); rx.lineWidth = 3 * u; rx.lineCap = 'round'; rx.strokeStyle = OV.data ? '#ffb02e' : '#fff'; if (g.virt) { rx.setLineDash([2 * u, 6 * u]); rx.lineWidth = 2 * u; } rx.stroke(); rx.setLineDash([]); } rx.globalAlpha = 1; const e = p[p.length - 1]; if (OV.data && e && t - e[0] < 0.06) { rx.beginPath(); rx.arc(e[1], e[2], 5 * u, 0, 7); rx.fillStyle = '#fff'; rx.fill(); } }
+  if (OV.ball) for (const g of s.tr) { if (g[0][0] > t || g[g.length - 1][0] < t - TR) continue; const p = g.filter((q) => q[0] <= t + 0.005 && q[0] > t - TR).map((q) => [q[0], ...V(q[1], q[2])]); for (let i = 1; i < p.length; i++) { rx.globalAlpha = 0.25 + 0.75 * i / p.length; rx.beginPath(); rx.moveTo(p[i - 1][1], p[i - 1][2]); rx.lineTo(p[i][1], p[i][2]); rx.lineWidth = 3 * u; rx.lineCap = 'round'; rx.strokeStyle = OV.data ? '#ffb02e' : '#fff'; if (g.virt) { rx.setLineDash([2 * u, 6 * u]); rx.lineWidth = 2 * u; } rx.stroke(); rx.setLineDash([]); } rx.globalAlpha = 1; const e = p[p.length - 1]; if (OV.data && e && t - e[0] < 0.06) { rx.beginPath(); rx.arc(e[1], e[2], 5 * u, 0, 7); rx.fillStyle = '#fff'; rx.fill(); } }
   if (OV.speed) for (const q of s.strokes) { const d = t - (q.th ?? q.t); if (!q.kmh || q.est || d < 0 || d > 0.9) continue; const b = s.bounces.find((c) => c.h === q.h && Math.abs(c.t - q.t) < 0.05); if (!b) continue; const v = V(b.u, b.v); rx.globalAlpha = Math.min(1, (0.9 - d) * 4); rx.font = `800 ${17 * u}px sans-serif`; rx.textAlign = 'center'; rx.lineWidth = 4 * u; rx.strokeStyle = 'rgba(3,10,30,.85)'; const m = `${Math.round(q.kmh)}km/h`; rx.strokeText(m, v[0], v[1] - 20 * u); rx.fillStyle = colr(q.h, R); rx.fillText(m, v[0], v[1] - 20 * u); rx.globalAlpha = 1; }
 }
 const tableSvg = (inner, x0 = -0.15, x1 = 2.89, y0 = -0.2, y1 = 1.72) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" role="img"><rect x="0" y="0" width="2.74" height="1.525" fill="#1c57b8" stroke="#fff" stroke-width=".022"/><path d="M0 .7625H2.74" stroke="#fff" stroke-width=".008" opacity=".7"/><path d="M1.37 -.1V1.625" stroke="#fff" stroke-width=".022"/>${inner}</svg>`;
@@ -535,11 +536,12 @@ function ytext(R, r, I, en) { const ln = [I.title + (I.tag ? ` | ${I.tag}` : '')
 
 /* ---------- 기록 보관·저장 ---------- */
 function slim(R) { // 관절·궤적 원본을 뺀 작은 기록(드라이브·보관용)
-  const r2 = (v) => Math.round(v * 100) / 100, o = { ...R }; delete o.old; delete o.cam; if (o.out) { o.out = { ...o.out }; delete o.out.pos; } if (o.lesson) { o.lesson = { ...o.lesson }; delete o.lesson.times; if (o.lesson.result) o.lesson.result = { strokes: o.lesson.result.strokes }; }
+  const r2 = (v) => Math.round(v * 100) / 100, o = { ...R }; delete o.old; delete o.cam; delete o.shots; if (o.out) { o.out = { ...o.out }; delete o.out.pos; } if (o.lesson) { o.lesson = { ...o.lesson }; delete o.lesson.times; if (o.lesson.result) o.lesson.result = { strokes: o.lesson.result.strokes }; }
   if (R.sum) { const s = R.sum; o.sum = { hits: s.hits, fps: s.fps, dur: s.dur, scale: s.scale, hitsMean: s.hitsMean, hitsMax: s.hitsMax, rallies: s.rallies, strokes: s.strokes, players: s.players, bounces: s.bounces.map((b) => ({ t: r2(b.t), x: r2(b.x), y: r2(b.y), h: b.h })), series: { L: s.series.L.map((p) => ({ t: r2(p.t), x: r2(p.x), y: r2(p.y), feet: p.feet })), R: s.series.R.map((p) => ({ t: r2(p.t), x: r2(p.x), y: r2(p.y), feet: p.feet })) } }; }
   if (R.rel) o.rel = Object.fromEntries(Object.entries(R.rel).map(([h, r]) => [h, { ...r, bad: r.bad.slice(0, 30) }]));
   if (R.person) { o.person = { ...R.person }; delete o.person.series; } return o;
 }
+const record = (R) => ({ ...slim(R), ...(R.shots ? { shots: R.shots } : {}) }); // 휴대폰 안 보관용: 분석 장면 그림도 함께
 const db = () => new Promise((ok, no) => { const q = indexedDB.open('ttm', 1); q.onupgradeneeded = () => q.result.createObjectStore('r', { keyPath: 'id' }); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); });
 const store = async (mode, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('r', mode), q = f(t.objectStore('r')); t.oncomplete = () => { d.close(); ok(q?.result); }; t.onerror = () => no(t.error); }); };
 async function keep(r) { try { await store('readwrite', (s) => s.put(r)); const all = await store('readonly', (s) => s.getAllKeys()); if (all.length > 30) await store('readwrite', (s) => { all.slice(0, all.length - 30).forEach((k) => s.delete(k)); }); } catch (e) { console.warn(e); } }
@@ -551,16 +553,29 @@ async function recents() {
   $('#recent').onclick = async (e) => { const d = e.target.dataset; if (d.v) { A.R = { ...a.find((r) => r.id === +d.v), old: true }; result(); } if (d.x) { await store('readwrite', (s) => s.delete(+d.x)); recents(); } };
 }
 const fileName = (R, ext) => { const d = new Date(R.at), p = (v) => String(v).padStart(2, '0'); return `탁구_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}_${title(R).replace(/[\\/:*?"<>|]/g, '_')}.${ext}`; };
-async function give(blob, name) { const f = new File([blob], name, { type: blob.type }); if (navigator.canShare?.({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } } const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); }
-$('#saveImg').onclick = async () => { const b = await card(A.R); sheet('<h2>결과 그림</h2><img alt="분석 결과" style="width:100%;border-radius:10px"><button class="big" id="g">저장·공유</button>', (c) => { c.querySelector('img').src = URL.createObjectURL(b); c.querySelector('#g').onclick = () => give(b, fileName(A.R, 'png')); }); };
-async function card(R) {
-  const c = document.createElement('canvas'); c.width = 1080; const s = R.sum, p = R.person, H = s ? 1500 : 900; c.height = H; const x = c.getContext('2d'), f = (z, w = 400) => `${w} ${z}px -apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif`; x.fillStyle = '#071d49'; x.fillRect(0, 0, 1080, H); x.fillStyle = '#fff'; x.font = f(56, 700); x.fillText(title(R), 60, 110, 960); x.fillStyle = '#b9cdf5'; x.font = f(32); x.fillText(when(R) + ' 탁구 분석', 60, 162);
-  const kp = s ? [[s.rallies.length, R.mode === 'lesson' ? '연속 타구 수' : '랠리 수'], [n1(s.hitsMean), '평균 타수'], [s.hitsMax, '가장 긴 타수']] : [[p.swings?.length ?? 0, '스윙 수(추정)'], [Math.round((p.swings?.length || 0) / p.dur * 60), '1분당 스윙'], [n1(p.lateral, 0) + 'm', '좌우 이동']];
-  kp.forEach(([v, n], i) => { x.fillStyle = '#ffb02e'; x.font = f(96, 700); x.fillText(String(v), 60 + i * 330, 300); x.fillStyle = '#b9cdf5'; x.font = f(30); x.fillText(n, 60 + i * 330, 348); });
-  let y = 410; const row = (n, a, b, hd) => { b ??= null; x.font = f(hd ? 32 : 36, hd ? 700 : 400); x.textAlign = 'left'; x.fillStyle = '#b9cdf5'; x.fillText(n, 60, y); x.textAlign = 'right'; x.fillStyle = hd ? CL.L : '#fff'; x.fillText(a, b == null ? 1020 : 740, y, 260); if (b != null) { x.fillStyle = hd ? CL.R : '#fff'; x.fillText(b, 1020, y, 260); } x.textAlign = 'left'; y += 58; };
-  if (s) { const SDS = sides(R), one = SDS.length === 1, im = new Image(); im.src = 'data:image/svg+xml,' + encodeURIComponent(landSvg(s).replace('<svg ', '<svg width="960" height="606" ')); await im.decode(); x.drawImage(im, 60, y - 20, 960, 606); y += 660; const P = s.players, g = (k, u, d = 0) => SDS.map((h) => P[h][k] != null && Number.isFinite(P[h][k]) ? P[h][k].toFixed(d) + u : '–'); row('', ...SDS.map((h) => R.names[h]), ...(one ? [null] : []), true); if (one) { row('친 공(궤적으로 확인)', String(Math.max(s.hits?.length || 0, P[R.stu].strokes))); row('스윙 수(추정)', String(R.swing?.swings?.length ?? '–')); } else row('친 공', ...g('strokes', '')); row('공 속도 중간값(추정)', ...SDS.map((h) => P[h].speed ? Math.round(P[h].speed.med) + 'km/h' : '–')); row('좌우 이동', ...g('lateral', 'm')); row('무릎 각도', ...g('knee', '°')); }
-  else if (p.ok) { y = 450; row('라켓 든 손(추정)', p.hand || '–'); row('무릎 각도', p.knee ? Math.round(p.knee) + '°' : '–'); row('상체 숙임', p.lean ? Math.round(p.lean) + '°' : '–'); row('발 너비(상체 대비)', p.stance ? n1(p.stance) + '배' : '–'); }
-  return new Promise((r) => c.toBlob(r, 'image/png'));
+async function give(blob, name) { const B = [blob].flat(), N = [name].flat(), fs = B.map((b, i) => new File([b], N[i], { type: b.type })); if (navigator.canShare?.({ files: fs })) { try { await navigator.share({ files: fs }); return; } catch (e) { if (e.name === 'AbortError') return; } } for (const [i, b] of B.entries()) { const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = N[i]; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); if (B.length > 1) await new Promise((r) => setTimeout(r, 350)); } }
+/* ---------- 결과를 이미지로 ---------- */
+/** 분석 장면 그림을 만들어 기록에 붙인다. 지난 분석을 다시 열 때는 영상이 없으므로 분석 직후에 만들어 둔다 */
+async function shoot(R) { if (R.shots || !A.src) return; try { R.shots = await RP.shots(R, { S: A.S, frames: (a, b, n) => A.src.frames(a, b, n), paint: (x, t, u, o) => paintAt(x, R, t, u, o), box: (t) => { const b = boxesAt(R, t); return b.P || Object.values(b)[0]; }, between }); } catch (e) { console.error(e); R.shots = []; } }
+const IM = { sum: 1, shot: 1, map: 1, doc: 1, say: null, base: 0, long: 0, ...LS.get('img', {}) }; let imJob = 0, imOut = [], imUrl = [];
+function imgClear() { imJob++; imUrl.forEach((u) => URL.revokeObjectURL(u)); imUrl = []; imOut = []; $('#s-img').innerHTML = ''; }
+$('#saveImg').onclick = () => {
+  show('img'); const P = RP.PARTS(A.R), few = (A.R.out?.lines || A.R.lesson?.result?.strokes || []).length <= 15, on = (k) => IM[k] ?? (k === 'say' && few), go = () => imgMake(P.map(([q]) => q).filter(on));
+  $('#s-img').innerHTML = `<h2>넣을 항목</h2><div class="chips" id="imP">${P.map(([k, n]) => `<button data-k="${k}" class="${on(k) ? 'on' : ''}" aria-pressed="${!!on(k)}">${n}</button>`).join('')}</div><div class="seg" id="imL"><button data-v="0" class="${IM.long ? '' : 'on'}">여러 장으로</button><button data-v="1" class="${IM.long ? 'on' : ''}">한 장으로 길게</button></div><button class="big" id="imS" disabled>이미지 만드는 중</button><p class="hint" id="imH" role="status"></p><div id="imG"></div>`;
+  $('#imP').onclick = (e) => { const k = e.target.dataset.k; if (!k) return; const v = on(k) ? 0 : 1; if (!v && P.filter(([q]) => on(q)).length < 2) return toast('항목을 하나 이상 남겨 주세요.'); IM[k] = v; LS.set('img', IM); e.target.classList.toggle('on', !!v); e.target.setAttribute('aria-pressed', !!v); go(); };
+  $('#imL').onclick = (e) => { const v = e.target.dataset.v; if (v == null) return; IM.long = +v; LS.set('img', IM); $$('#imL button').forEach((b) => b.classList.toggle('on', b === e.target)); go(); };
+  const name = (i, n) => fileName(A.R, 'jpg').replace(/\.jpg$/, n > 1 ? `_${i + 1}.jpg` : '.jpg');
+  $('#imS').onclick = () => give(imOut.map((q) => q.blob), imOut.map((_, i) => name(i, imOut.length)));
+  $('#imG').onclick = (e) => { const i = e.target.dataset.i; if (i != null) give([imOut[i].blob], [name(+i, 2)]); }; go();
+};
+async function imgMake(keys) {
+  const me = ++imJob, R = A.R, b = $('#imS'), dead = () => me !== imJob; b.disabled = true; b.textContent = '이미지 만드는 중'; $('#imH').textContent = '';
+  try {
+    if (!R.old) await shoot(R); if (dead()) return; const s = R.sum, S = R.shots || [], ctx = { title: title(R), when: when(R), says: s ? says(R) : [], sides: sides(R), land: s && landSvg(s), move: s && moveSvg(s), color: (h) => colr(h, R), ch: chan() };
+    const o = await RP.images(R, { ...Object.fromEntries(keys.map((k) => [k, 1])), long: IM.long }, S, ctx, (i, n) => { if (!dead()) b.textContent = `이미지 만드는 중 ${i}/${n}`; }, dead); if (!o || dead()) return;
+    imUrl.forEach((u) => URL.revokeObjectURL(u)); imOut = o; imUrl = o.map((q) => URL.createObjectURL(q.blob)); $('#imG').innerHTML = o.map((q, i) => `<figure><img src="${imUrl[i]}" width="${q.w}" height="${q.h}" alt="분석 결과 ${i + 1}번째 이미지">${o.length > 1 ? `<button data-i="${i}">${i + 1}번만 저장</button>` : ''}</figure>`).join('');
+    b.textContent = o.length > 1 ? `이미지 ${o.length}장 모두 저장·공유` : '이미지 저장·공유'; b.disabled = false; $('#imH').textContent = `${(o.reduce((n, q) => n + q.blob.size, 0) / 1e6).toFixed(1)}MB. 공유 창에서 이미지 저장을 누르면 사진 앱에 들어갑니다.${S.length || !keys.includes('shot') ? '' : ' 이 기록은 분석 장면이 보관되지 않아 장면 없이 만들었습니다. 영상을 다시 분석하면 장면도 들어갑니다.'}`;
+  } catch (e) { if (dead()) return; console.error(e); b.textContent = '이미지를 만들지 못했습니다'; $('#imH').textContent = '항목을 줄여 다시 해 보세요. ' + e.message; }
 }
 
 /* ---------- 구글 드라이브 바로 저장(골프 캐디와 같은 방식: 내 계정의 Apps Script) ---------- */
@@ -590,4 +605,4 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || /sw=1/.te
   if (navigator.serviceWorker.controller) again(); else navigator.serviceWorker.addEventListener('controllerchange', again, { once: true });
 }
 layout(); show('home');
-window.__tt = A; window.__ov = () => overlay(); window.__tk = talk; // 시험용
+window.__tt = A; window.__ov = () => overlay(); window.__tk = talk; window.__res = () => { prep(); result(); }; // 시험용
