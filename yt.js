@@ -42,7 +42,7 @@ export function ytHome(c, el) { // 첫 화면: 맡겨 둔 영상이 있으면 �
 }
 export function ytSheet(c, keep) {
   const d = c.drive(), E = c.esc;
-  if (!d) return c.sheet('<h2>유튜브 링크로 분석</h2><p>휴대폰은 유튜브 영상을 직접 받을 수 없어, 켜져 있는 PC 프로그램이 대신 받아 내 구글 드라이브를 거쳐 넘겨 줍니다. 먼저 구글 드라이브 연결이 필요합니다. PC 프로그램의 ‘휴대폰 탁구 앱’ 화면에서 연결 QR을 찍거나 연결 코드를 넣어 주세요.</p><button id="c">드라이브 연결</button>', (x) => { x.querySelector('#c').onclick = c.driveSheet; });
+  if (!d) return c.sheet('<h2>유튜브 링크로 분석</h2><p>휴대폰은 유튜브 영상을 직접 받을 수 없어, 켜져 있는 PC 프로그램이 대신 받아 내 구글 드라이브를 거쳐 넘겨 줍니다. 먼저 구글 드라이브 연결이 필요합니다. PC 프로그램의 ‘휴대폰 탁구 앱’ 화면에서 연결 QR을 찍거나 연결 코드를 넣어 주세요.</p><button class="big" id="c">드라이브 연결</button>', (x) => { x.querySelector('#c').onclick = c.driveSheet; });
   const job = c.LS.get('yt', null); if (job) return wait(c, d, job);
   const v = keep || c.LS.get('ytf', {});
   c.sheet(`<h2>유튜브 링크로 분석</h2><p class="hint">켜져 있는 PC 프로그램이 영상을 대신 받아 내 구글 드라이브를 거쳐 이 휴대폰으로 넘겨 줍니다. PC에서 run_studio.bat이 켜져 있어야 합니다.</p>

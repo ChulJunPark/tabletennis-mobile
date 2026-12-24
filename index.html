@@ -3,23 +3,74 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>탁구 분석</title>
-<meta name="theme-color" content="#0b2c6b">
+<meta name="theme-color" content="#081226">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="탁구 분석"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon.svg">
+<link rel="preload" href="fonts/BarlowCondensed-Bold.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head><body>
+<!-- 아이콘: Lucide (ISC License, Copyright (c) Lucide Icons and Contributors). 전문은 LICENSES.txt -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
+<symbol id="i-camera" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/> <circle cx="12" cy="13" r="3"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+<symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/> <path d="m16 9-5.5 5.5L8 12"/></symbol>
+<symbol id="i-clapperboard" viewBox="0 0 24 24"><path d="m12.296 3.464 3.02 3.956"/> <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z"/> <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/> <path d="m6.18 5.276 3.1 3.899"/></symbol>
+<symbol id="i-cloud-upload" viewBox="0 0 24 24"><path d="M12 13v8"/> <path d="M5 16.75A7 7 0 1 1 15.71 9h1.79a4.5 4.5 0 0 1 1.5 8.742"/> <path d="m9 16 3-3 3 3"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24"><path d="M12 20v2"/> <path d="M12 2v2"/> <path d="M17 20v2"/> <path d="M17 2v2"/> <path d="M2 12h2"/> <path d="M2 17h2"/> <path d="M2 7h2"/> <path d="M20 12h2"/> <path d="M20 17h2"/> <path d="M20 7h2"/> <path d="M7 20v2"/> <path d="M7 2v2"/> <rect x="4" y="4" width="16" height="16" rx="2"/> <rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
+<symbol id="i-ellipsis" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/> <circle cx="19" cy="12" r="1"/> <circle cx="5" cy="12" r="1"/></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/> <path d="M7 3v18"/> <path d="M3 7.5h4"/> <path d="M3 12h18"/> <path d="M3 16.5h4"/> <path d="M17 3v18"/> <path d="M17 7.5h4"/> <path d="M17 16.5h4"/></symbol>
+<symbol id="i-graduation-cap" viewBox="0 0 24 24"><path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/> <path d="M22 10v6"/> <path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/></symbol>
+<symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/> <circle cx="9" cy="9" r="2"/> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/> <path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/> <path d="m9 15 6-6"/></symbol>
+<symbol id="i-list-video" viewBox="0 0 24 24"><path d="M21 5H3"/> <path d="M10 12H3"/> <path d="M10 19H3"/> <path d="M15 12.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997a1 1 0 0 1-1.517-.86z"/></symbol>
+<symbol id="i-lock-keyhole" viewBox="0 0 24 24"><circle cx="12" cy="16" r="1"/> <rect x="3" y="10" width="18" height="12" rx="2"/> <path d="M7 10V7a5 5 0 0 1 10 0v3"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="3" width="5" height="18" rx="1"/> <rect x="5" y="3" width="5" height="18" rx="1"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+<symbol id="i-rectangle-horizontal" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/></symbol>
+<symbol id="i-rotate-cw-square" viewBox="0 0 24 24"><path d="M12 5H6a2 2 0 0 0-2 2v3"/> <path d="m9 8 3-3-3-3"/> <path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/> <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/> <path d="M7 3v4a1 1 0 0 0 1 1h7"/></symbol>
+<symbol id="i-scissors" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/> <path d="M8.12 8.12 12 12"/> <path d="M20 4 8.12 15.88"/> <circle cx="6" cy="18" r="3"/> <path d="M14.8 14.8 20 20"/></symbol>
+<symbol id="i-skip-back" viewBox="0 0 24 24"><path d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z"/> <path d="M3 20V4"/></symbol>
+<symbol id="i-skip-forward" viewBox="0 0 24 24"><path d="M21 4v16"/> <path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z"/></symbol>
+<symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/> <path d="M12 18h.01"/></symbol>
+<symbol id="i-square-play" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/> <path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"/></symbol>
+<symbol id="i-swords" viewBox="0 0 24 24"><path d="m13 19 6-6"/> <path d="M14.5 17.5 3.586 6.586A2 2 0 0 1 3 5.172V3h2.172a2 2 0 0 1 1.414.586L17.5 14.5"/> <path d="m14.828 6.172 2.586-2.586A2 2 0 0 1 18.828 3H21v2.172a2 2 0 0 1-.586 1.414l-2.586 2.586"/> <path d="m16 16 4 4"/> <path d="m19 21 2-2"/> <path d="m5 14 4 4"/> <path d="m5 21-2-2"/> <path d="M7.5 16.5 4 20"/></symbol>
+<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/> <circle cx="12" cy="12" r="6"/> <circle cx="12" cy="12" r="2"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M10 11v6"/> <path d="M14 11v6"/> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/> <path d="M3 6h18"/> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+<symbol id="i-trophy" viewBox="0 0 24 24"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/> <path d="M4 22h16"/> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></symbol>
+<symbol id="i-user-round" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/> <path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/> <rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+<symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/> <path d="m6 6 12 12"/></symbol>
+</defs></svg>
 <div id="app"><div id="scr">
-<header><button id="back" aria-label="뒤로" hidden>‹</button><h1 id="ttl">탁구 분석</h1><button id="rot" aria-label="가로로 크게 보기" title="가로로 크게 보기">가로</button><button id="menu" aria-label="메뉴">⋯</button></header>
+<header><button id="back" class="ib" aria-label="뒤로" hidden><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><h1 id="ttl">탁구 분석</h1><button id="rot" aria-label="가로로 크게 보기" title="가로로 크게 보기"><svg class="ic" aria-hidden="true"><use href="#i-rectangle-horizontal"/></svg>가로</button><button id="menu" class="ib" aria-label="메뉴"><svg class="ic" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div id="steps" hidden></div></header>
 <main>
   <section id="s-home">
-    <div class="hero"><svg viewBox="0 0 360 200" aria-hidden="true"><path d="M70 60h220l54 116H16z" fill="#1c57b8" stroke="#fff" stroke-width="4"/><path d="M180 60v116" stroke="#fff" stroke-width="1.5" transform="rotate(90 180 118)" opacity=".0"/><path d="M43 118h274" stroke="#fff" stroke-width="1.5" opacity=".7"/><path d="M180 44v120" stroke="#dfe9ff" stroke-width="5" opacity=".9"/><path id="arc" d="M52 40Q110 20 142 126Q190 20 300 92" fill="none" stroke="#ffb02e" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/><circle cx="142" cy="126" r="11" fill="none" stroke="#ffb02e" stroke-width="2.5"/><circle cx="300" cy="92" r="8" fill="#fff"/></svg></div>
-    <label class="big" for="file">영상 고르기</label><input id="file" type="file" accept="video/*">
-    <button class="wide" id="ytOpen">유튜브 링크로 분석</button><div id="ythome"></div>
-    <p class="hint">영상은 이 휴대폰 안에서만 분석하고, 어디에도 올리지 않습니다. 유튜브 링크는 켜져 있는 내 PC가 대신 받아 넘겨 줍니다.</p>
-    <h2>촬영할 때</h2>
-    <ul class="tips"><li>시합은 탁구대 네 모서리와 두 선수가, 레슨은 레슨생 온몸과 탁구대 절반 이상이 보이게 옆이나 비스듬한 위치에서 찍습니다.</li><li>삼각대를 권합니다. 손에 들고 찍어도 흔들림은 바로잡지만, 크게 돌리거나 확대하면 맞지 않습니다.</li><li>1080p 60프레임을 권합니다. 어두우면 공이 흐려져 놓치는 공이 늘어납니다.</li></ul>
+    <div class="hero"><svg viewBox="0 0 360 196" aria-hidden="true">
+      <defs><linearGradient id="hgT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b7bff"/><stop offset="1" stop-color="#1b49b8"/></linearGradient>
+      <radialGradient id="hgB" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe2a8"/><stop offset=".45" stop-color="#ffb02e"/><stop offset="1" stop-color="#f07f12"/></radialGradient>
+      <mask id="hgM" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="196"><path class="rev" d="M30 58Q72 22 112 132Q190 -50 292 96" fill="none" stroke="#fff" stroke-width="14" pathLength="100"/></mask></defs>
+      <ellipse cx="180" cy="185" rx="158" ry="8" fill="#000" opacity=".3"/>
+      <path d="M76 62h208l58 112H18z" fill="url(#hgT)"/><path d="M76 62h208l58 112H18z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M47 118h266" stroke="#fff" stroke-width="1.2" opacity=".5"/>
+      <path d="M185 64v110" stroke="#06153a" stroke-width="7" opacity=".28"/><path d="M180 44v127" stroke="#f2f6ff" stroke-width="4" stroke-linecap="round"/>
+      <path id="arc" d="M30 58Q72 22 112 132Q190 -50 292 96" fill="none" stroke="#ffb02e" stroke-width="3" stroke-dasharray="1.5 9" stroke-linecap="round" mask="url(#hgM)"/>
+      <ellipse class="hit" cx="112" cy="135" rx="13" ry="5" fill="none" stroke="#ffb02e" stroke-width="2"/>
+      <g class="hb"><circle r="15" fill="#ffb02e" opacity=".22"/><circle r="8.5" fill="url(#hgB)"/></g>
+    </svg></div>
+    <h2 class="ask">어떤 영상을 분석할까요?</h2>
+    <input id="file" type="file" accept="video/*"><label class="big pick" for="file"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>영상 고르기<small>휴대폰에 있는 시합·레슨 영상</small></span></label>
+    <button class="wide pick" id="ytOpen"><svg class="ic" aria-hidden="true"><use href="#i-square-play"/></svg><span>유튜브 링크로 분석<small>켜져 있는 내 PC가 대신 받아 줍니다</small></span></button><div id="ythome"></div>
+    <p class="hint lock"><svg class="ic" aria-hidden="true"><use href="#i-lock-keyhole"/></svg>영상은 이 휴대폰 안에서만 분석하고, 어디에도 올리지 않습니다.</p>
     <div id="recent"></div>
+    <details class="sec" id="tips"><summary><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>촬영할 때</summary><div><ul class="tips"><li>시합은 탁구대 네 모서리와 두 선수가, 레슨은 레슨생 온몸과 탁구대 절반 이상이 보이게 옆이나 비스듬한 위치에서 찍습니다.</li><li>삼각대를 권합니다. 손에 들고 찍어도 흔들림은 바로잡지만, 크게 돌리거나 확대하면 맞지 않습니다.</li><li>1080p 60프레임을 권합니다. 어두우면 공이 흐려져 놓치는 공이 늘어납니다.</li></ul></div></details>
   </section>
 
   <section id="s-range" hidden>
@@ -31,7 +82,7 @@
     <div id="segs"></div>
     <div class="row"><button id="addSeg">구간 추가</button><button id="allSeg">영상 전체</button></div>
     <p class="hint" id="rhint"></p>
-    <button class="big" id="toTable">탁구대 지정</button>
+    <div class="dock"><button class="big" id="toTable">탁구대 지정</button></div>
   </section>
 
   <section id="s-table" hidden>
@@ -60,7 +111,7 @@
       <label id="iNoteW"><span>한 줄 설명</span><input id="iNote" maxlength="60" autocomplete="off"></label>
       <label class="ck" id="iBoardW"><input type="checkbox" id="iBoard" checked><span>화면에 점수판이 있으면 읽기</span></label>
     </div></details>
-    <button class="big" id="run">사람·관절 확인</button>
+    <div class="dock"><button class="big" id="run">사람·관절 확인</button></div>
   </section>
 
   <section id="s-check" hidden>
@@ -73,7 +124,7 @@
     <h2>분석 품질</h2>
     <div class="seg" id="qual"><button data-v="hi">정밀</button><button data-v="lo">빠름</button></div>
     <p class="hint" id="qhint"></p>
-    <button class="big" id="go" disabled>맞습니다, 분석 시작</button>
+    <div class="dock"><button class="big" id="go" disabled>맞습니다, 분석 시작</button></div>
   </section>
 
   <section id="s-run" hidden>
@@ -81,7 +132,7 @@
     <div class="bar"><i id="pb"></i></div>
     <p class="big2" id="pt">준비 중</p><p class="hint" id="ps"></p>
     <p class="hint">분석이 끝날 때까지 화면을 켜 두고 이 앱을 열어 두세요.</p>
-    <button id="stop">중지</button>
+    <button id="stop" class="quiet">분석 중지</button>
   </section>
 
   <section id="s-res" hidden>
@@ -99,9 +150,9 @@
     </div>
     <div class="chips" id="show"></div>
     <div id="out"></div>
-    <button class="big" id="toMake">썸네일·유튜브 영상 만들기</button>
-    <button class="wide" id="saveImg">결과를 이미지로 보기·저장</button>
-    <button class="wide" id="saveDrv">분석 기록 저장</button>
+    <div class="acts"><button class="big pick" id="toMake"><svg class="ic" aria-hidden="true"><use href="#i-clapperboard"/></svg><span>썸네일·유튜브 영상 만들기</span></button>
+    <button class="wide pick" id="saveImg"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg><span>결과를 이미지로 보기·저장</span></button>
+    <button class="wide pick" id="saveDrv"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg><span>분석 기록 저장</span></button></div>
     <p class="hint" id="acc"></p>
   </section>
 
@@ -109,6 +160,6 @@
 
   <section id="s-img" hidden></section>
 </main></div>
-<div id="sheet" hidden><div class="card" id="sheetc"></div></div><div id="toast" role="status"></div></div>
+<div id="sheet" hidden><div class="card" id="sheetc" role="dialog" aria-modal="true"></div></div><div id="toast" role="status"></div></div>
 <script type="module" src="app.js"></script>
 </body></html>

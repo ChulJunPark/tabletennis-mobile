@@ -17,6 +17,7 @@ const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem('ttm_' + k
 const mmss = (t, d = 0) => { t = Math.max(0, t); const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + s.toFixed(d).padStart(d ? 3 + d : 2, '0'); };
 const n1 = (v, d = 1) => v == null || !Number.isFinite(v) ? '–' : v.toFixed(d);
 const pause = () => new Promise((r) => setTimeout(r, 0));
+const ic = (n) => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3200); }
 function sheet(html, bind) { $('#sheetc').innerHTML = html; $('#sheet').hidden = false; bind?.($('#sheetc')); }
 $('#sheet').onclick = (e) => { if (e.target.id === 'sheet') e.target.hidden = true; };
@@ -37,7 +38,13 @@ const local = (el, e) => { const r = el.getBoundingClientRect(); return turned ?
 const toTop = (smooth) => { const o = { top: 0, behavior: smooth ? 'smooth' : 'auto' }; turned ? $('#scr').scrollTo(o) : scrollTo(o); };
 const TT = { home: '탁구 분석', range: '분석 구간', table: '탁구대 지정', check: '사람·관절 확인', run: '분석 중', res: '분석 결과', make: '썸네일·영상 만들기', img: '결과 이미지' };
 let step = 'home', talk = null;
-function show(s) { step = s; for (const k in TT) $('#s-' + k).hidden = k !== s; $('#ttl').textContent = TT[s]; $('#back').hidden = s === 'home' || s === 'run'; if (s !== 'make') $('#s-make').innerHTML = ''; if (s !== 'img') imgClear(); if (s !== 'res') talk?.close(); vid.pause(); $('#rv').pause(); toTop(); if (s === 'home') { recents(); YT.ytHome(); } if (s === 'table') tableOpen(); if (s === 'check') checkOpen(); else kStop(); if (s === 'range') requestAnimationFrame(drawSegs); }
+const FLOW = [['range', '구간'], ['table', '탁구대'], ['check', '사람 확인'], ['run', '분석'], ['res', '결과']];
+function steps(s) {
+  const i = FLOW.findIndex(([k]) => k === s), el = $('#steps'), X = (k) => 34 + k * 83, y = 20; el.hidden = i < 0 || (s === 'res' && !!A.R?.old); if (el.hidden) { el.innerHTML = ''; return; }
+  el.innerHTML = `<svg viewBox="0 0 400 46" role="img" aria-label="다섯 단계 가운데 ${i + 1}번째, ${FLOW[i][1]}">` + FLOW.slice(1).map((_, k) => `<path class="${k < i ? 'done' : 'todo'}" d="M${X(k)} ${y}Q${(X(k) + X(k + 1)) / 2} ${y - 26} ${X(k + 1)} ${y}"/>`).join('')
+    + FLOW.map(([, n], k) => `${k === i ? `<circle class="glow" cx="${X(k)}" cy="${y}" r="11"/>` : ''}<circle class="${k < i ? 'done' : k === i ? 'now' : 'todo'}" cx="${X(k)}" cy="${y}" r="${k === i ? 6.5 : 3}"/><text class="${k === i ? 'now' : k < i ? 'done' : ''}" x="${X(k)}" y="42" text-anchor="middle">${n}</text>`).join('') + '</svg>';
+}
+function show(s) { step = s; root.dataset.step = s; steps(s); for (const k in TT) $('#s-' + k).hidden = k !== s; $('#ttl').textContent = TT[s]; $('#back').hidden = s === 'home' || s === 'run'; if (s !== 'make') $('#s-make').innerHTML = ''; if (s !== 'img') imgClear(); if (s !== 'res') talk?.close(); vid.pause(); $('#rv').pause(); toTop(); if (s === 'home') { recents(); YT.ytHome(); } if (s === 'table') tableOpen(); if (s === 'check') checkOpen(); else kStop(); if (s === 'range') requestAnimationFrame(drawSegs); }
 $('#back').onclick = () => step === 'img' ? result() : step === 'make' ? (A.busy ? toast('영상을 만드는 중입니다. 먼저 중지해 주세요.') : result()) : show(step === 'range' ? 'home' : step === 'table' ? 'range' : step === 'check' ? 'table' : A.R?.old ? 'home' : 'check');
 const vid = $('#vid');
 
@@ -523,7 +530,7 @@ function deep(R) {
 }
 function swingHtml(p) {
   if (!p.ok) return '<h2>스윙</h2><p>몸이 충분히 보이지 않아 스윙을 세지 못했습니다.</p>';
-  return `<h2>스윙</h2><div class="kp"><div><b>${p.swings.length}</b><span>스윙 수(추정)</span></div><div><b>${p.swingV ? n1(p.swingV) : '–'}</b><span>손 속도 m/s</span></div><div><b>${p.hand || '–'}</b><span>라켓 든 손(추정)</span></div></div>${swingList(p)}<p class="hint">${A.R.who?.height ? `키 ${A.R.who.height}cm로 계산한` : '키 170cm로 어림한'} 속도입니다. 공을 치지 않은 빈 스윙도 셉니다.</p>`;
+  return `<h2>스윙</h2><div class="kp"><div><b>${p.swings.length}</b><span>스윙 수(추정)</span></div><div><b>${p.swingV ? n1(p.swingV) : '–'}</b><span>손 속도 m/s</span></div><div><b class="w">${p.hand || '–'}</b><span>라켓 든 손(추정)</span></div></div>${swingList(p)}<p class="hint">${A.R.who?.height ? `키 ${A.R.who.height}cm로 계산한` : '키 170cm로 어림한'} 속도입니다. 공을 치지 않은 빈 스윙도 셉니다.</p>`;
 }
 function relHtml(R) { // 분석 뒤 관절 검증: 얼마나 따라갔는지, 어디서 흔들렸는지
   return `<h2>관절 검증</h2>` + Object.entries(R.rel).map(([h, r]) => { const name = h === 'P' ? '분석한 사람' : R.names[h]; if (!r.n) return `<p>${esc(name)}: 따라가지 못했습니다.</p>`; const w = r.score >= 80 ? '믿고 봐도 됩니다.' : r.score >= 60 ? '큰 흐름은 믿을 수 있고, 세밀한 각도는 참고만 하세요.' : '관절이 자주 가려지거나 흔들려 자세 수치는 참고만 하세요.';
@@ -590,10 +597,14 @@ const store = async (mode, f) => { const d = await db(); return new Promise((ok,
 async function keep(r) { try { await store('readwrite', (s) => s.put(r)); const all = await store('readonly', (s) => s.getAllKeys()); if (all.length > 30) await store('readwrite', (s) => { all.slice(0, all.length - 30).forEach((k) => s.delete(k)); }); } catch (e) { console.warn(e); } }
 const title = (r) => r.person || r.mode === 'person' ? '선수 자세' : r.stu ? (r.names[r.stu] === "레슨생" ? "탁구 레슨" : `${r.names[r.stu]} 레슨`) : `${r.names.L} 대 ${r.names.R}`;
 const when = (r) => { const d = new Date(r.at); return `${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const disarm = (t) => { clearTimeout(t.armT); t.classList.remove('arm'); t.innerHTML = ic('trash'); };
 async function recents() {
   let a = []; try { a = (await store('readonly', (s) => s.getAll())).sort((x, y) => y.id - x.id); } catch {}
-  $('#recent').innerHTML = a.length ? '<h2>지난 분석</h2>' + a.map((r) => `<div class="sg"><span>${esc(title(r))}<br><small class="hint">${when(r)}, ${r.sum ? r.sum.rallies.length + (r.mode === 'lesson' ? '회 연속 타구' : '랠리') : (r.person?.swings?.length || 0) + '스윙'}</small></span><button data-v="${r.id}">보기</button><button data-x="${r.id}">지우기</button></div>`).join('') : '';
-  $('#recent').onclick = async (e) => { const d = e.target.dataset; if (d.v) { A.R = { ...a.find((r) => r.id === +d.v), old: true }; result(); } if (d.x) { await store('readwrite', (s) => s.delete(+d.x)); recents(); } };
+  const kind = (r) => r.person || r.mode === 'person' ? ['p', 'user-round', '선수만'] : r.stu ? ['l', 'graduation-cap', '레슨'] : ['m', 'swords', '시합'];
+  $('#recent').innerHTML = a.length ? '<h2>지난 분석</h2>' + a.map((r) => { const [c, i, n] = kind(r); return `<div class="rec"><button class="rc" data-v="${r.id}"><i class="${c}">${ic(i)}</i><span><b>${esc(title(r))}</b><small>${n}, ${when(r)}, ${r.sum ? r.sum.rallies.length + (r.mode === 'lesson' ? '회 연속 타구' : '랠리') : (r.person?.swings?.length || 0) + '스윙'}</small></span>${ic('chevron-right')}</button><button class="del" data-x="${r.id}" aria-label="${esc(title(r))} 기록 지우기">${ic('trash')}</button></div>`; }).join('') : '';
+  if (!$('#tips').dataset.set) { $('#tips').dataset.set = 1; $('#tips').open = !a.length; }
+  $('#recent').onclick = async (e) => { const t = e.target.closest('[data-v],[data-x]'); if (!t) return; const d = t.dataset; if (d.v) { A.R = { ...a.find((r) => r.id === +d.v), old: true }; result(); }
+    if (d.x) { if (!t.classList.contains('arm')) { $$('#recent .arm').forEach(disarm); t.classList.add('arm'); t.textContent = '지울까요?'; t.armT = setTimeout(() => disarm(t), 3500); return; } clearTimeout(t.armT); await store('readwrite', (s) => s.delete(+d.x)); recents(); } };
 }
 const fileName = (R, ext) => { const d = new Date(R.at), p = (v) => String(v).padStart(2, '0'); return `탁구_${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}_${title(R).replace(/[\\/:*?"<>|]/g, '_')}.${ext}`; };
 async function give(blob, name) { const B = [blob].flat(), N = [name].flat(), fs = B.map((b, i) => new File([b], N[i], { type: b.type })); if (navigator.canShare?.({ files: fs })) { try { await navigator.share({ files: fs }); return; } catch (e) { if (e.name === 'AbortError') return; } } for (const [i, b] of B.entries()) { const a = document.createElement('a'), u = URL.createObjectURL(b); a.href = u; a.download = N[i]; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); if (B.length > 1) await new Promise((r) => setTimeout(r, 350)); } }
@@ -639,7 +650,7 @@ function driveSheet() {
 }
 const YT = { drive: () => LS.get('drive', null), LS, sheet, closeSheet, esc, driveSheet: () => driveSheet(), open: (f, m) => openFile(f, m), ytHome: () => ytHome(YT, $('#ythome')) };
 $('#ytOpen').onclick = () => { if (!A.busy) ytSheet(YT); };
-$('#menu').onclick = () => { if (A.busy) return; const cpu = LS.get('cpu1', false), alone = navigator.standalone || matchMedia('(display-mode: standalone)').matches; sheet(`<h2>메뉴</h2>${alone ? '' : '<p class="hint">홈 화면에 추가하려면 사파리의 공유 단추를 누르고 ‘홈 화면에 추가’를 고르세요.</p>'}<button id="a">구글 드라이브 바로 저장</button><button id="b">관절 계산: ${cpu ? '코어 하나만 사용' : '여러 코어 사용'}</button><button id="i">이 휴대폰 점검</button><button id="z">닫기</button>`, (c) => {
+$('#menu').onclick = () => { if (A.busy) return; const cpu = LS.get('cpu1', false), alone = navigator.standalone || matchMedia('(display-mode: standalone)').matches; sheet(`<h2>메뉴</h2>${alone ? '' : '<p class="hint">홈 화면에 추가하려면 사파리의 공유 단추를 누르고 ‘홈 화면에 추가’를 고르세요.</p>'}<button class="mi" id="a">${ic('cloud-upload')}<span>구글 드라이브 바로 저장</span><small>${LS.get('drive', null) ? '연결됨' : '연결 안 됨'}</small></button><button class="mi" id="b">${ic('cpu')}<span>관절 계산</span><small>${cpu ? '코어 하나만 사용' : '여러 코어 사용'}</small></button><button class="mi" id="i">${ic('smartphone')}<span>이 휴대폰 점검</span></button><button class="quiet" id="z">닫기</button>`, (c) => {
   c.querySelector('#a').onclick = driveSheet; c.querySelector('#z').onclick = closeSheet; c.querySelector('#b').onclick = () => { LS.set('cpu1', !cpu); toast('앱을 다시 열면 적용됩니다.'); closeSheet(); };
   c.querySelector('#i').onclick = async () => { const ok = async (codec, w, h) => { try { return (await VideoDecoder.isConfigSupported({ codec, codedWidth: w, codedHeight: h })).supported ? '가능' : '안 됨'; } catch { return '안 됨'; } }; sheet(`<h2>이 휴대폰 점검</h2><table><tbody><tr><td>빠른 영상 해석</td><td>${'VideoDecoder' in window ? '가능' : '안 됨'}</td></tr><tr><td>H.264 1080p</td><td>${await ok('avc1.640033', 1920, 1080)}</td></tr><tr><td>HEVC 4K(고효율)</td><td>${await ok('hvc1.1.6.L153.B0', 3840, 2160)}</td></tr><tr><td>여러 코어 계산</td><td>${self.crossOriginIsolated ? '가능' : '안 됨(느림)'}</td></tr><tr><td>화면 켜 두기</td><td>${navigator.wakeLock ? '가능' : '안 됨'}</td></tr><tr><td>지난 분석 속도</td><td>${LS.get('rate2') ? `1초 영상에 ${LS.get('rate2').toFixed(2)}초` : '기록 없음'}</td></tr></tbody></table><button id="z">닫기</button>`, (k) => { k.querySelector('#z').onclick = closeSheet; }); };
 }); };
