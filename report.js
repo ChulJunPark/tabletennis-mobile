@@ -1,7 +1,7 @@
 // 분석 결과를 사진 앱에 넣을 수 있는 이미지로 만든다: 요약 → 관절·공이 그려진 장면 → 바운드·이동 그림 → 상세 보고서.
 import { Coach } from './coach.js';
 import { wrap } from './film.js';
-import { nameOf } from './talk.js';
+import { nameOf, coachScenes, seriesOf } from './talk.js';
 import { secName } from './doc.js';
 const FONT = '-apple-system,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif', C = { bg: '#071d49', panel: '#0f2c66', line: '#24458c', ink: '#fff', sub: '#b9cdf5', hot: '#ffb02e', good: '#4ade80', fix: '#ff9f43', why: '#7cc4ff' };
 const W = 1080, PH = 1920, M = 54, IN = W - 2 * M, TOP = 118, BOT = 84, LONG = 15000;
@@ -19,7 +19,8 @@ function moments(R) {
   if (o && R.sum) {
     const rl = o.tl.rallies, best = [...new Set([...(o.best || []).map((b) => b.rally ?? b.n ?? b), ...rl.slice().sort((a, b) => (b.strokes || 0) - (a.strokes || 0)).map((r) => r.n)])].slice(0, 5).sort((a, b) => a - b);
     return best.map((n) => { const r = rl.find((q) => q.n === n), qs = r ? R.sum.strokes.filter((q) => q.t >= r.start - 0.2 && q.t <= r.end + 0.3) : [], q = qs[qs.length - 1]; if (!q) return null; const w = o.outcome?.[n]?.[0], line = (o.lines || []).find((z) => z.rally === n && !z.replay), v = o.tl.score?.rallies?.[n];
-      return { t: q.t + 0.04, title: `${n}번 랠리${r.strokes ? ` · ${r.strokes}구` : ''}${w ? ` · ${nameOf(R, r, w)} 득점` : ''}`, sub: [mmss(r.start), q.kmh && !q.est ? `마지막 공 약 ${Math.round(q.kmh)}km/h` : '', scoreText(R, r, v)].filter(Boolean).join(' · '), pts: line ? [['', (line.pieces?.length ? line.pieces.filter((p) => !/^배울 점/.test(p)).slice(0, 3).join(' ') : line.text), '']] : [] }; }).filter(Boolean);
+      return { t: q.t + 0.04, title: `${n}번 랠리${r.strokes ? ` · ${r.strokes}구` : ''}${w ? ` · ${nameOf(R, r, w)} 득점` : ''}`, sub: [mmss(r.start), q.kmh && !q.est ? `마지막 공 약 ${Math.round(q.kmh)}km/h` : '', scoreText(R, r, v)].filter(Boolean).join(' · '), pts: line ? [['', (line.pieces?.length ? line.pieces.filter((p) => !/^배울 점/.test(p)).slice(0, 3).join(' ') : line.text), '']] : [] }; }).filter(Boolean)
+      .concat(coachScenes(R).map((z) => ({ t: z.t, m: z.m, id: z.id, side: z.side, title: `${z.who} 자세 코치 · ${kind(z.m)}`, sub: [z.m.rally != null ? `${z.m.rally}번 랠리${z.m.order ? ` ${z.m.order}구` : ''}` : '', mmss(z.t), z.m.racket_speed ? `라켓 약 ${z.m.racket_speed.toFixed(1)}m/s` : ''].filter(Boolean).join(' · '), marks: z.pts, pts: z.pts.map((q) => [q.title, q.text, q.type]) }))); // 레슨처럼 몸 부위 번호와 힘 전달 그림
   }
   const P = (l?.pauses || []).filter((p) => p[2]?.length).slice(0, 4);
   if (P.length) return P.map(([m, , pts]) => ({ t: m.t, m, title: `${m.n}번 스윙 · ${kind(m)}`, sub: [mmss(m.t), m.racket_speed ? `라켓 약 ${m.racket_speed.toFixed(1)}m/s` : ''].filter(Boolean).join(' · '), marks: pts, pts: pts.map((z) => [z.title, z.text, z.type]) }));
@@ -28,9 +29,9 @@ function moments(R) {
 }
 /** ctx: {frames(a, b, fps), S, paint(x, t, u, opts), box(t) → 레슨생 상자, between} → [{buf, w, h, title, sub, pts, panel}] */
 export async function shots(R, ctx) {
-  const raw = R.lesson?.result && !R.out ? Object.values(R.sum ? R.sum.raw : { P: R.person?.series })[0] : null, coach = raw?.length ? Coach(raw, R.lesson, '', ctx.between) : null, out = [], w = 1440, h = Math.round(w * Math.min(0.8, Math.max(0.5625, R.H / R.W)));
+  const raw = R.lesson?.result && !R.out ? Object.values(R.sum ? R.sum.raw : { P: R.person?.series })[0] : null, coach0 = raw?.length ? Coach(raw, R.lesson, '', ctx.between) : null, CO = {}, out = [], w = 1440, h = Math.round(w * Math.min(0.8, Math.max(0.5625, R.H / R.W)));
   for (const s of moments(R)) {
-    let fr = null; for await (const q of ctx.frames(Math.max(0, s.t - 0.001), s.t + 0.25, 60)) { fr = q; const c = cv(w, h), x = c.getContext('2d', { alpha: false }), b = coach && ctx.box(s.t); let k = Math.max(w / R.W, h / R.H), cx = R.W / 2, cy = R.H / 2;
+    let fr = null; for await (const q of ctx.frames(Math.max(0, s.t - 0.001), s.t + 0.25, 60)) { fr = q; const coach = s.id ? (CO[s.id] ||= Coach(seriesOf(R, s.id), R.out.coach[s.id], '', ctx.between)) : coach0, c = cv(w, h), x = c.getContext('2d', { alpha: false }), b = coach && ctx.box(s.t, s.side); let k = Math.max(w / R.W, h / R.H), cx = R.W / 2, cy = R.H / 2;
       if (b) { k = Math.max(k, Math.min(k * 2.2, 0.66 * h / b.h)); const side = b.x + b.w / 2 < R.W / 2 ? 1 : -1; cx = b.x + b.w / 2 + side * 0.2 * w / k; cy = b.y + b.h / 2; } const ox = Math.max(w - R.W * k, Math.min(0, w / 2 - cx * k)), oy = Math.max(h - R.H * k, Math.min(0, h / 2 - cy * k));
       x.setTransform(k, 0, 0, k, ox, oy); fr.draw(x, 0, 0, R.W * ctx.S, R.H * ctx.S, R.W, R.H); ctx.paint(x, fr.t, 1.9 * w / 1920 / k * 1.5, { pose: coach ? 0 : 1, ball: 1, land: 1, speed: 1, trail: 0.7 }); x.setTransform(1, 0, 0, 1, 0, 0);
       if (coach) coach.draw(x, { at: ([a, d]) => [a * k + ox, d * k + oy], X: 0, Y: 0, W: w, H: h, S: h / 1080, ts: 1.9, small: true, bare: true }, fr.t, s.marks ? { mode: 'still', pts: s.marks.map((z, i) => ({ ...z, text: '', num: i + 1, age: 9 })) } : {});
@@ -67,7 +68,7 @@ const load = (src) => new Promise((ok, no) => { const i = new Image(); i.onload 
 const pictured = async (buf, type) => { const u = URL.createObjectURL(new Blob([buf], { type })); try { const i = await load(u); await i.decode?.().catch(() => {}); return i; } finally { setTimeout(() => URL.revokeObjectURL(u), 60000); } };
 const svg = (s, w, h) => load('data:image/svg+xml,' + encodeURIComponent(s.replace('<svg ', `<svg width="${w}" height="${h}" `)));
 const BASE = /방법과 한계|관절 모델과 측정|참고한 이론/;
-export const PARTS = (R) => [['sum', '요약'], ['shot', '분석 장면'], ...(R.sum ? [['map', '바운드·이동 그림']] : []), ...((R.out || R.lesson)?.doc ? [['doc', '상세 보고서']] : []), ...(R.out?.lines?.length ? [['say', '랠리별 해설']] : R.lesson?.result?.strokes?.length ? [['say', '스윙별 설명']] : []), ...((R.out || R.lesson)?.doc?.sections?.some((s) => BASE.test(s.title)) ? [['base', '분석 기준']] : [])];
+export const PARTS = (R) => [['sum', '요약'], ['shot', '분석 장면'], ...(R.sum ? [['map', '바운드·이동 그림']] : []), ...((R.out || R.lesson)?.doc ? [['doc', '상세 보고서']] : []), ...(['L', 'R'].some((h) => R.out?.coach?.[h]?.result?.strokes?.length) ? [['coach', '선수별 자세 코칭']] : []), ...(R.out?.lines?.length ? [['say', '랠리별 해설']] : R.lesson?.result?.strokes?.length ? [['say', '스윙별 설명']] : []), ...((R.out || R.lesson)?.doc?.sections?.some((s) => BASE.test(s.title)) ? [['base', '분석 기준']] : [])];
 
 /** ctx: {title, when, says[], sides[], land, move(svg 글), color(h), ch} */
 async function pieces(R, on, S, ctx) {
@@ -88,6 +89,11 @@ async function pieces(R, on, S, ctx) {
     I.push(...head(les ? '이동' : '선수 이동'), ...pic(await svg(ctx.move, 1602, 786), 1602, 786, { bg: '#0b2558' }), ...table({ head: ['', ...hs.map(N)], align: ['l', 'r', 'r'], rows: [['좌우 이동 거리', ...hs.map((h) => P[h].ok ? num(P[h].lateral, 0, 'm') : '–')], ['앞뒤까지 합친 거리', ...hs.map((h) => num(P[h].total, 0, 'm'))], ['움직인 좌우 폭', ...hs.map((h) => P[h].ok ? num(P[h].width, 1, 'm') : '–')], ['탁구대와의 거리', ...hs.map((h) => num(P[h].back, 1, 'm'))]] }));
   }
   const secs = (t) => (doc?.sections || []).filter((q) => BASE.test(q.title) === t).flatMap((q) => [...head(secName(q.title)), ...q.blocks.flatMap(block)]);
+  if (on.coach && o?.coach) { I.push(...head('선수별 자세 코칭'), ...para('레슨 분석과 같은 방법으로, 랠리 중에 공을 친 스윙만 골라 봤습니다. 카메라 방향과 가려짐에 따라 달라지는 어림값입니다.', { z: 26, c: C.sub }));
+    for (const h of ['L', 'R']) { const L = o.coach[h], st = L?.result?.strokes || [], rp = L?.report || {}; if (!L) continue; I.push(...sub(L.name || N(h))); if (L.none || !st.length) { I.push(...para(L.none || '자세 코칭을 만들지 못했습니다.', { z: 28, c: C.sub })); continue; }
+      const kinds = Object.entries(rp.kinds || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => `${k} ${n}개`).join(', '); I.push(...para(`랠리 중의 스윙 ${st.length}개${kinds ? ` (${kinds})` : ''}`, { z: 29, c: C.sub, after: 10 }));
+      if (rp.good?.length) I.push(...call(['good', '잘한 점', rp.good.slice(0, 3).map((q) => q.text).join(' ')])); for (const q of (rp.fix || []).slice(0, 3)) I.push(...call(['fix', q.text, q.drill ? '연습: ' + q.drill : '']));
+      if (L.goals?.length) I.push(...para('다음 목표: ' + L.goals.slice(0, 3).map((g) => g.text).join(' / '), { z: 30, after: 14 })); } }
   if (on.doc) I.push(...secs(false));
   if (on.say) { if (o?.lines) I.push(...head('랠리별 해설'), ...o.lines.filter((q) => !q.replay && q.text).flatMap((q) => call(['', `${q.rally != null ? q.rally + '번 랠리 · ' : ''}${mmss(q.t)}`, q.text]))); else I.push(...head('스윙별 설명'), ...(l?.result?.strokes || []).flatMap((m, i) => call(['', `${m.n ?? i + 1}번 스윙 · ${kind(m)} · ${mmss(m.t)}`, m.say || m.cue || '']))); }
   if (on.base) I.push(...secs(true)); return I;

@@ -17,7 +17,7 @@ export const boxAt = (list, x, y) => { let m = null; for (const p of list) { con
 export function groupPeople(shots) {
   const G = [];
   shots.forEach((s, si) => {
-    const pairs = []; s.ppl.forEach((p, i) => G.forEach((g, j) => { const l = g.m[g.m.length - 1].p.box, a = cen(p.box), b = cen(l), c = 0.9 * Math.min(...g.m.map((q) => sigD(q.p.sig, p.sig))) + 0.25 * hyp(a[0] - b[0], a[1] - b[1]) / l.h + 0.6 * Math.abs(Math.log(p.box.h / l.h)); if (c < 0.95) pairs.push([c, i, j]); }));
+    const pairs = []; s.ppl.forEach((p, i) => G.forEach((g, j) => { const lp = g.m[g.m.length - 1].p, l = lp.box, a = cen(p.rb || p.box), b = cen(lp.rb || l), c = 0.9 * Math.min(...g.m.map((q) => sigD(q.p.sig, p.sig))) + 0.25 * hyp(a[0] - b[0], a[1] - b[1]) / l.h + 0.6 * Math.abs(Math.log(p.box.h / l.h)); if (c < 0.95) pairs.push([c, i, j]); }));
     const ui = new Set(), uj = new Set(); for (const [, i, j] of pairs.sort((a, b) => a[0] - b[0])) if (!ui.has(i) && !uj.has(j)) { ui.add(i); uj.add(j); s.ppl[i].id = j; G[j].m.push({ si, p: s.ppl[i] }); }
     s.ppl.forEach((p, i) => { if (!ui.has(i)) { p.id = G.length; G.push({ id: G.length, m: [{ si, p }] }); } });
   });
