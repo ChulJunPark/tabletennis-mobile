@@ -53,24 +53,20 @@
 <header><button id="back" class="ib" aria-label="뒤로" hidden><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg></button><h1 id="ttl">탁구 분석</h1><button id="rot" aria-label="가로로 크게 보기" title="가로로 크게 보기"><svg class="ic" aria-hidden="true"><use href="#i-rectangle-horizontal"/></svg>가로</button><button id="menu" class="ib" aria-label="메뉴"><svg class="ic" aria-hidden="true"><use href="#i-ellipsis"/></svg></button><div id="steps" hidden></div></header>
 <main>
   <section id="s-home">
-    <div class="hero"><svg viewBox="0 0 360 196" aria-hidden="true">
-      <defs><linearGradient id="hgT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b7bff"/><stop offset="1" stop-color="#1b49b8"/></linearGradient>
-      <radialGradient id="hgB" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe2a8"/><stop offset=".45" stop-color="#ffb02e"/><stop offset="1" stop-color="#f07f12"/></radialGradient>
-      <mask id="hgM" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="196"><path class="rev" d="M30 58Q72 22 112 132Q190 -50 292 96" fill="none" stroke="#fff" stroke-width="14" pathLength="100"/></mask></defs>
-      <ellipse cx="180" cy="185" rx="158" ry="8" fill="#000" opacity=".3"/>
-      <path d="M76 62h208l58 112H18z" fill="url(#hgT)"/><path d="M76 62h208l58 112H18z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M47 118h266" stroke="#fff" stroke-width="1.2" opacity=".5"/>
-      <path d="M185 64v110" stroke="#06153a" stroke-width="7" opacity=".28"/><path d="M180 44v127" stroke="#f2f6ff" stroke-width="4" stroke-linecap="round"/>
-      <path id="arc" d="M30 58Q72 22 112 132Q190 -50 292 96" fill="none" stroke="#ffb02e" stroke-width="3" stroke-dasharray="1.5 9" stroke-linecap="round" mask="url(#hgM)"/>
-      <ellipse class="hit" cx="112" cy="135" rx="13" ry="5" fill="none" stroke="#ffb02e" stroke-width="2"/>
-      <g class="hb"><circle r="15" fill="#ffb02e" opacity=".22"/><circle r="8.5" fill="url(#hgB)"/></g>
-    </svg></div>
-    <h2 class="ask">어떤 영상을 분석할까요?</h2>
-    <input id="file" type="file" accept="video/*"><label class="big pick" for="file"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>영상 고르기<small>휴대폰에 있는 시합·레슨 영상</small></span></label>
-    <button class="wide pick" id="ytOpen"><svg class="ic" aria-hidden="true"><use href="#i-square-play"/></svg><span>유튜브 링크로 분석<small>켜져 있는 내 PC가 대신 받아 줍니다</small></span></button><div id="ythome"></div>
-    <p class="hint lock"><svg class="ic" aria-hidden="true"><use href="#i-lock-keyhole"/></svg>영상은 이 휴대폰 안에서만 분석하고, 어디에도 올리지 않습니다.</p>
+    <h2 class="ask">무엇을 분석할까요?</h2>
+    <div id="ythome"></div>
+    <div class="doors">
+      <button class="door play" data-k="match"><svg class="art" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="hgB" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffe2a8"/><stop offset=".45" stop-color="#ffb02e"/><stop offset="1" stop-color="#f07f12"/></radialGradient><mask id="hgM" maskUnits="userSpaceOnUse" x="0" y="0" width="360" height="200"><path class="rev" d="M44 64Q96 14 150 84Q222 -18 300 78" fill="none" stroke="#fff" stroke-width="14" pathLength="100"/></mask></defs><path d="M230 0v200" stroke="#06153a" stroke-width="8" opacity=".26"/><path d="M224 0v200" stroke="#f2f6ff" stroke-width="4"/><path d="M44 64Q96 14 150 84Q222 -18 300 78" fill="none" stroke="#ffcf7a" stroke-width="3" stroke-dasharray="1.5 9" stroke-linecap="round" mask="url(#hgM)"/><ellipse class="hit" cx="150" cy="87" rx="13" ry="5" fill="none" stroke="#ffcf7a" stroke-width="2"/><g class="hb"><circle r="15" fill="#ffb02e" opacity=".25"/><circle r="8.5" fill="url(#hgB)"/></g></svg><b>경기 영상</b><span>랠리와 점수, 공 궤적, 두 선수의 움직임</span><em id="emM"></em><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+      <button class="door learn" data-k="lesson"><svg class="art" viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="lgA" gradientUnits="userSpaceOnUse" x1="186" y1="150" x2="332" y2="44"><stop offset="0" stop-color="#ff9a2e" stop-opacity="0"/><stop offset=".5" stop-color="#ff9a2e" stop-opacity=".7"/><stop offset="1" stop-color="#ffb02e"/></linearGradient></defs><g transform="translate(-10 4)"><path d="M186 150Q300 156 331 46" fill="none" stroke="url(#lgA)" stroke-width="7" stroke-linecap="round"/><path d="M210 168Q322 170 349 66" fill="none" stroke="#ff9a2e" stroke-width="2" stroke-dasharray="1 8" stroke-linecap="round" opacity=".5"/><g fill="none" stroke="#e8efff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" opacity=".94"><path d="M232 64h36M250 64v52M239 118h22M239 118l-11 34-7 34M261 118l9 33 7 35M232 64l-18 24 12 20M268 64l26 16 24-24"/><circle cx="250" cy="40" r="11"/></g><g fill="#6fe0ff"><circle cx="232" cy="64" r="3.8"/><circle cx="268" cy="64" r="3.8"/><circle cx="214" cy="88" r="3.8"/><circle cx="226" cy="108" r="3.8"/><circle cx="294" cy="80" r="3.8"/><circle cx="318" cy="56" r="3.8"/><circle cx="239" cy="118" r="3.8"/><circle cx="261" cy="118" r="3.8"/><circle cx="228" cy="152" r="3.8"/><circle cx="270" cy="151" r="3.8"/></g><g transform="rotate(40 318 56)"><path d="M318 56v-9" stroke="#ffd9a8" stroke-width="5" stroke-linecap="round"/><ellipse cx="318" cy="32" rx="12" ry="14.5" fill="#ff9a2e"/></g></g></svg><b>레슨</b><span>스윙 자세와 코치 피드백, 지난 레슨과 비교</span><em id="emL"></em><svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+    </div>
     <div id="recent"></div>
-    <details class="sec" id="tips"><summary><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>촬영할 때</summary><div><ul class="tips"><li>시합은 탁구대 네 모서리와 두 선수가, 레슨은 레슨생 온몸과 탁구대 절반 이상이 보이게 옆이나 비스듬한 위치에서 찍습니다.</li><li>삼각대를 권합니다. 손에 들고 찍어도 흔들림은 바로잡지만, 크게 돌리거나 확대하면 맞지 않습니다.</li><li>1080p 60프레임을 권합니다. 어두우면 공이 흐려져 놓치는 공이 늘어납니다.</li></ul></div></details>
+  </section>
+  <section id="s-pick" hidden>
+    <h2 class="ask" id="pkAsk">분석할 경기 영상을 고르세요</h2>
+    <input id="file" type="file" accept="video/*"><label class="big pick" for="file"><svg class="ic" aria-hidden="true"><use href="#i-video"/></svg><span>영상 고르기<small id="pkS">휴대폰에 있는 경기 영상</small></span></label>
+    <button class="wide pick" id="ytOpen"><svg class="ic" aria-hidden="true"><use href="#i-square-play"/></svg><span>유튜브 링크로 분석<small>켜져 있는 내 PC가 대신 받아 줍니다</small></span></button>
+    <p class="hint lock"><svg class="ic" aria-hidden="true"><use href="#i-lock-keyhole"/></svg>영상은 이 휴대폰 안에서만 분석하고, 어디에도 올리지 않습니다.</p>
+    <details class="sec" id="tips"><summary><svg class="ic" aria-hidden="true"><use href="#i-camera"/></svg>촬영할 때</summary><div><ul class="tips" id="tipL"></ul></div></details>
   </section>
 
   <section id="s-range" hidden>
@@ -86,7 +82,7 @@
   </section>
 
   <section id="s-table" hidden>
-    <div class="seg" id="mode"><button data-v="match" class="on">시합</button><button data-v="lesson">레슨</button><button data-v="person">선수만</button></div>
+    <div class="seg" id="mode" data-k="match"><button data-v="match" class="on">경기</button><button data-v="lesson">탁구대가 보여요</button><button data-v="person">탁구대가 안 보여요</button></div>
     <p class="hint" id="thint"></p>
     <div class="stage" id="ts"><canvas id="tc"></canvas><canvas id="loupe" width="240" height="240"></canvas></div>
     <div class="row" id="trow"><button id="turn">긴 변 바꾸기</button><button id="reset">처음 위치로</button></div>
@@ -111,6 +107,7 @@
       <label id="iNoteW"><span>한 줄 설명</span><input id="iNote" maxlength="60" autocomplete="off"></label>
       <label class="ck" id="iBoardW"><input type="checkbox" id="iBoard" checked><span>화면에 점수판이 있으면 읽기</span></label>
     </div></details>
+    <button class="lnk" id="swap"></button>
     <div class="dock"><button class="big" id="run">사람·관절 확인</button></div>
   </section>
 

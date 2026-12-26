@@ -1,6 +1,6 @@
 // 오프라인 캐시: 체육관에서 전파가 약해도 열리게 한다.
 // 작은 화면 파일은 판(V)이 바뀔 때 새로 받고, 큰 분석 파일(H)은 내용이 바뀔 때만 다시 받는다. 두 값은 PC에서 올릴 때 채운다.
-const V = 'ttm-app-568a9dfde9', H = 'ttm-big-be9dd697a7';
+const V = 'ttm-app-4a1ee4faef', H = 'ttm-big-be9dd697a7';
 const APP = ['./', 'index.html', 'style.css', 'app.js', 'engine.js', 'source.js', 'pose.js', 'people.js', 'track.js', 'ball.js', 'think.js', 'brain.js', 'doc.js', 'film.js', 'voice.js', 'talk.js', 'speak.js', 'coach.js', 'report.js', 'yt.js', 'fonts/BarlowCondensed-SemiBold.woff2', 'fonts/BarlowCondensed-Bold.woff2', 'py/tt.zip', 'py/chars.txt', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'apple-touch-icon.png'];
 const big = (p) => /\/(vendor|models|voice)\//.test(p);
 // 여러 코어 계산(SharedArrayBuffer)은 이 두 머리글이 있어야 켜진다. GitHub Pages는 머리글을 바꿀 수 없어 여기서 붙인다.

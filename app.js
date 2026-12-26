@@ -36,22 +36,33 @@ $('#rot').onclick = () => { turned = !turned; layout(); };
 /** 누른 자리를 요소 안 좌표(0~1)로. 앱을 돌려 놓았을 때도 맞다 */
 const local = (el, e) => { const r = el.getBoundingClientRect(); return turned ? [(e.clientY - r.top) / r.height, (r.right - e.clientX) / r.width] : [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
 const toTop = (smooth) => { const o = { top: 0, behavior: smooth ? 'smooth' : 'auto' }; turned ? $('#scr').scrollTo(o) : scrollTo(o); };
-const TT = { home: '탁구 분석', range: '분석 구간', table: '탁구대 지정', check: '사람·관절 확인', run: '분석 중', res: '분석 결과', make: '썸네일·영상 만들기', img: '결과 이미지' };
+const TT = { home: '탁구 분석', pick: '경기 영상', range: '분석 구간', table: '탁구대 지정', check: '사람·관절 확인', run: '분석 중', res: '분석 결과', make: '썸네일·영상 만들기', img: '결과 이미지' };
 let step = 'home', talk = null;
-const FLOW = [['range', '구간'], ['table', '탁구대'], ['check', '사람 확인'], ['run', '분석'], ['res', '결과']];
+const KN = { match: '경기 영상', lesson: '레슨' }, CNT = { match: 0, lesson: 0 };
+const FLOW = [['pick', '영상'], ['range', '구간'], ['table', '탁구대'], ['check', '사람 확인'], ['run', '분석'], ['res', '결과']];
 function steps(s) {
-  const i = FLOW.findIndex(([k]) => k === s), el = $('#steps'), X = (k) => 34 + k * 83, y = 20; el.hidden = i < 0 || (s === 'res' && !!A.R?.old); if (el.hidden) { el.innerHTML = ''; return; }
-  el.innerHTML = `<svg viewBox="0 0 400 46" role="img" aria-label="다섯 단계 가운데 ${i + 1}번째, ${FLOW[i][1]}">` + FLOW.slice(1).map((_, k) => `<path class="${k < i ? 'done' : 'todo'}" d="M${X(k)} ${y}Q${(X(k) + X(k + 1)) / 2} ${y - 26} ${X(k + 1)} ${y}"/>`).join('')
-    + FLOW.map(([, n], k) => `${k === i ? `<circle class="glow" cx="${X(k)}" cy="${y}" r="11"/>` : ''}<circle class="${k < i ? 'done' : k === i ? 'now' : 'todo'}" cx="${X(k)}" cy="${y}" r="${k === i ? 6.5 : 3}"/><text class="${k === i ? 'now' : k < i ? 'done' : ''}" x="${X(k)}" y="42" text-anchor="middle">${n}</text>`).join('') + '</svg>';
+  const i = FLOW.findIndex(([k]) => k === s), el = $('#steps'), X = (k) => 34 + k * 66.4, y = 20, go = (k) => k < i && s !== 'run' && FLOW[k][0] !== 'run'; el.hidden = i < 0 || (s === 'res' && !!A.R?.old); if (el.hidden) { el.innerHTML = ''; return; }
+  el.innerHTML = `<svg viewBox="0 0 400 46" role="group" aria-label="여섯 단계 가운데 ${i + 1}번째, ${FLOW[i][1]}">` + FLOW.slice(1).map((_, k) => `<path class="${k < i ? 'done' : 'todo'}" d="M${X(k)} ${y}Q${(X(k) + X(k + 1)) / 2} ${y - 26} ${X(k + 1)} ${y}"/>`).join('')
+    + FLOW.map(([, n], k) => `${k === i ? `<circle class="glow" cx="${X(k)}" cy="${y}" r="11"/>` : ''}<circle class="${k < i ? 'done' : k === i ? 'now' : 'todo'}" cx="${X(k)}" cy="${y}" r="${k === i ? 6.5 : 3}"/><text class="${k === i ? 'now' : k < i ? 'done' : ''}" x="${X(k)}" y="42" text-anchor="middle">${n}</text>${go(k) ? `<rect class="go" data-go="${FLOW[k][0]}" x="${X(k) - 33}" y="-2" width="66" height="50" rx="8" tabindex="0" role="button" aria-label="${n} 단계로 돌아가기"/>` : ''}`).join('') + '</svg>';
 }
-function show(s) { step = s; root.dataset.step = s; steps(s); for (const k in TT) $('#s-' + k).hidden = k !== s; $('#ttl').textContent = TT[s]; $('#back').hidden = s === 'home' || s === 'run'; if (s !== 'make') $('#s-make').innerHTML = ''; if (s !== 'img') imgClear(); if (s !== 'res') talk?.close(); vid.pause(); $('#rv').pause(); toTop(); if (s === 'home') { recents(); YT.ytHome(); } if (s === 'table') tableOpen(); if (s === 'check') checkOpen(); else kStop(); if (s === 'range') requestAnimationFrame(drawSegs); }
-$('#back').onclick = () => step === 'img' ? result() : step === 'make' ? (A.busy ? toast('영상을 만드는 중입니다. 먼저 중지해 주세요.') : result()) : show(step === 'range' ? 'home' : step === 'table' ? 'range' : step === 'check' ? 'table' : A.R?.old ? 'home' : 'check');
+/** 머리줄 제목. 고른 갈래(경기 영상·레슨)를 분석 흐름 내내 작은 표로 보여 준다 */
+function head(s) { const t = $('#ttl'); t.textContent = s === 'pick' ? KN[A.kind] : TT[s]; if (s !== 'pick' && FLOW.some(([k]) => k === s) && !(s === 'res' && A.R?.old)) t.insertAdjacentHTML('beforeend', ` <small class="kd ${A.kind}">${A.kind === 'match' ? '경기' : '레슨'}</small>`); }
+/** 홈에서 고른 갈래. 레슨 안에서는 탁구대가 보이는지(레슨·선수만)만 탁구대 단계에서 고른다 */
+function setKind(k) { A.kind = k === 'lesson' ? 'lesson' : 'match'; LS.set('kind', A.kind); root.dataset.kind = A.kind; $('#mode').dataset.k = A.kind; if ((A.kind === 'match') !== (A.mode === 'match')) A.mode = A.kind; }
+const TIPS = { match: ['탁구대 네 모서리와 두 선수가 다 보이게 옆이나 비스듬한 위치에서 찍습니다.'], lesson: ['레슨생 온몸과 탁구대 절반 이상이 보이게 옆이나 비스듬한 위치에서 찍습니다.', '탁구대가 안 보이는 영상도 자세와 스윙은 분석합니다.'] };
+const TIP2 = ['삼각대를 권합니다. 손에 들고 찍어도 흔들림은 바로잡지만, 크게 돌리거나 확대하면 맞지 않습니다.', '1080p 60프레임을 권합니다. 어두우면 공이 흐려져 놓치는 공이 늘어납니다.'];
+function pickOpen() { const m = A.kind === 'match'; $('#pkAsk').textContent = m ? '분석할 경기 영상을 고르세요' : '분석할 레슨 영상을 고르세요'; $('#pkS').textContent = m ? '휴대폰에 있는 경기 영상' : '휴대폰에 있는 레슨 영상'; $('#tipL').innerHTML = [...TIPS[A.kind], ...TIP2].map((t) => `<li>${t}</li>`).join(''); $('#tips').open = !CNT[A.kind]; }
+function show(s) { step = s; root.dataset.step = s; steps(s); for (const k in TT) $('#s-' + k).hidden = k !== s; head(s); if (s === 'pick') pickOpen(); $('#back').hidden = s === 'home' || s === 'run'; if (s !== 'make') $('#s-make').innerHTML = ''; if (s !== 'img') imgClear(); if (s !== 'res') talk?.close(); vid.pause(); $('#rv').pause(); toTop(); if (s === 'home') { recents(); YT.ytHome(); } if (s === 'table') tableOpen(); if (s === 'check') checkOpen(); else kStop(); if (s === 'range') requestAnimationFrame(drawSegs); }
+$('#back').onclick = () => step === 'img' ? result() : step === 'make' ? (A.busy ? toast('영상을 만드는 중입니다. 먼저 중지해 주세요.') : result()) : show(step === 'pick' ? 'home' : step === 'range' ? 'pick' : step === 'table' ? 'range' : step === 'check' ? 'table' : A.R?.old ? 'home' : 'check');
 const vid = $('#vid');
+$('.doors').onclick = (e) => { const d = e.target.closest('.door'); if (!d) return; setKind(d.dataset.k); show('pick'); };
+const stepGo = (e) => { const g = e.target.dataset?.go; if (!g || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); if (A.busy) return toast('지금 하는 일이 끝난 뒤에 눌러 주세요.'); show(g); };
+$('#steps').onclick = stepGo; $('#steps').onkeydown = stepGo;
 
 /* ---------- 1. 영상 고르기 ---------- */
 $('#file').onchange = async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); };
 async function openFile(f, yt) { // yt: 유튜브 링크로 받은 영상이면 { url, title, from, dur, cut }
-  toast('영상을 여는 중입니다…');
+  toast('영상을 여는 중입니다…'); if (yt?.k) setKind(yt.k);
   if (A.url) URL.revokeObjectURL(A.url);
   Object.assign(A, { file: f, yt: yt || null, url: URL.createObjectURL(f), pts: null, net: {}, turn: false, half: false, hp: null, chk: null, R: null, cur: 0 });
   vid.src = A.url; $('#rv').src = A.url; vid.load();
@@ -142,10 +153,13 @@ $('#plist').onclick = (e) => { const i = e.target.dataset.i; if (i == null) retu
 $('#pform').onchange = people;
 function saveForms() { A.who = grab(PF); A.info = { ...grab(IFM) }; if (A.who.name) { const { memo, ...q } = A.who; LS.set('people', [{ ...q }, ...LS.get('people', []).filter((x) => x.name !== q.name)].slice(0, 12)); LS.set('lastp', q.name); } }
 function setMode(m) {
+  if (A.kind === 'match') m = 'match'; else if (m === 'match') m = 'lesson';
+  $('#swap').textContent = A.kind === 'match' ? '레슨 영상인가요? 레슨으로 바꾸기' : '경기 영상인가요? 경기 영상으로 바꾸기';
   A.mode = m; $$('#mode button').forEach((b) => b.classList.toggle('on', b.dataset.v === m)); const p = m === 'person', les = m === 'lesson'; $('#names').hidden = p || les; $('#iBoardW').hidden = m !== 'match'; $('#pform').hidden = m === 'match'; $('#isum').textContent = (m === 'match' ? '경기' : '레슨') + ' 정보(영상 소개에 들어갑니다)'; $('#iEv').hidden = $('#iNoteW').hidden = m !== 'match'; people(); $('#trow').hidden = $('#half').hidden = p; $('#snap').hidden = p || A.half; $('#turn').disabled = A.half; $('#half').setAttribute('aria-pressed', A.half); $('#half').textContent = A.half ? '네 모서리로 다시 지정' : '탁구대 한쪽이 화면에서 잘렸어요';
   $('#thint').textContent = p ? '탁구대가 안 보이는 레슨 영상용입니다. 자세와 스윙만 분석합니다. 다음 화면에서 분석할 사람을 고르세요.' : A.half ? '‘네트’라고 적힌 두 점은 네트가 탁구대 양 옆면과 만나는 곳에, 나머지 두 점은 보이는 쪽 끝 모서리에 놓으세요. 흰 네트 선이 실제 네트 윗선과 겹치면 맞습니다.' : (A.auto ? '탁구대로 보이는 곳에 네 점을 놓아 두었습니다. 윗면 모서리와 다르면 옮기고, ' : '네 점을 탁구대 윗면 모서리로 옮기고 ') + '흰 네트 선이 실제 네트 윗선과 겹치는지 보세요. 어긋나면 네트 양 끝의 작은 점도 맞춥니다.'; solve();
 }
 $('#mode').onclick = (e) => { if (e.target.dataset.v) setMode(e.target.dataset.v); };
+$('#swap').onclick = () => { setKind(A.kind === 'match' ? 'lesson' : 'match'); head('table'); setMode(A.mode); toTop(true); };
 $('#turn').onclick = () => { A.turn = !A.turn; A.net = {}; solve(); }; $('#reset').onclick = () => { if (A.half) A.hp = null; else resetPts(); A.net = {}; if (A.half) halfPts(); solve(); };
 $('#half').onclick = () => { A.half = !A.half; A.net = {}; A.turn = false; if (A.half) halfPts(); setMode(A.mode); };
 function halfPts() { A.hp ||= [[0.5, 0.78], [0.14, 0.62], [0.42, 0.5], [0.68, 0.6]].map(([x, y]) => [x * A.W, y * A.H]); }
@@ -600,9 +614,9 @@ const when = (r) => { const d = new Date(r.at); return `${d.getMonth() + 1}월 $
 const disarm = (t) => { clearTimeout(t.armT); t.classList.remove('arm'); t.innerHTML = ic('trash'); };
 async function recents() {
   let a = []; try { a = (await store('readonly', (s) => s.getAll())).sort((x, y) => y.id - x.id); } catch {}
-  const kind = (r) => r.person || r.mode === 'person' ? ['p', 'user-round', '선수만'] : r.stu ? ['l', 'graduation-cap', '레슨'] : ['m', 'swords', '시합'];
-  $('#recent').innerHTML = a.length ? '<h2>지난 분석</h2>' + a.map((r) => { const [c, i, n] = kind(r); return `<div class="rec"><button class="rc" data-v="${r.id}"><i class="${c}">${ic(i)}</i><span><b>${esc(title(r))}</b><small>${n}, ${when(r)}, ${r.sum ? r.sum.rallies.length + (r.mode === 'lesson' ? '회 연속 타구' : '랠리') : (r.person?.swings?.length || 0) + '스윙'}</small></span>${ic('chevron-right')}</button><button class="del" data-x="${r.id}" aria-label="${esc(title(r))} 기록 지우기">${ic('trash')}</button></div>`; }).join('') : '';
-  if (!$('#tips').dataset.set) { $('#tips').dataset.set = 1; $('#tips').open = !a.length; }
+  const kind = (r) => r.person || r.mode === 'person' ? ['p', 'user-round', '선수만'] : r.stu ? ['l', 'graduation-cap', '레슨'] : ['m', 'swords', '경기'];
+  $('#recent').innerHTML = a.length ? '<h2>지난 분석</h2>' + a.map((r) => { const [c, i, n] = kind(r); return `<div class="rec"><button class="rc" data-v="${r.id}"><i class="${c}">${ic(i)}</i><span><b>${esc(title(r))}</b><small>${n}, ${when(r)}, ${r.sum ? r.sum.rallies.length + (r.mode === 'lesson' ? '회 연속 타구' : '랠리') : (r.person?.swings?.length || 0) + '스윙'}</small></span>${ic('chevron-right')}</button><button class="del" data-x="${r.id}" aria-label="${esc(title(r))} 기록 지우기">${ic('trash')}</button></div>`; }).join('') : '<p class="hint none">분석을 마치면 기록이 여기에 모입니다.</p>';
+  CNT.match = a.filter((r) => kind(r)[0] === 'm').length; CNT.lesson = a.length - CNT.match; $('#emM').innerHTML = CNT.match ? `지난 분석<i>${CNT.match}</i>` : ''; $('#emL').innerHTML = CNT.lesson ? `지난 분석<i>${CNT.lesson}</i>` : '';
   $('#recent').onclick = async (e) => { const t = e.target.closest('[data-v],[data-x]'); if (!t) return; const d = t.dataset; if (d.v) { A.R = { ...a.find((r) => r.id === +d.v), old: true }; result(); }
     if (d.x) { if (!t.classList.contains('arm')) { $$('#recent .arm').forEach(disarm); t.classList.add('arm'); t.textContent = '지울까요?'; t.armT = setTimeout(() => disarm(t), 3500); return; } clearTimeout(t.armT); await store('readwrite', (s) => s.delete(+d.x)); recents(); } };
 }
@@ -648,7 +662,7 @@ function driveSheet() {
     if (d) { c.querySelector('#dt').onclick = () => test(d); c.querySelector('#dx').onclick = () => { LS.set('drive', null); driveSheet(); }; }
   });
 }
-const YT = { drive: () => LS.get('drive', null), LS, sheet, closeSheet, esc, driveSheet: () => driveSheet(), open: (f, m) => openFile(f, m), ytHome: () => ytHome(YT, $('#ythome')) };
+const YT = { drive: () => LS.get('drive', null), LS, sheet, closeSheet, esc, driveSheet: () => driveSheet(), open: (f, m) => openFile(f, m), kind: () => A.kind, ytHome: () => ytHome(YT, $('#ythome')) };
 $('#ytOpen').onclick = () => { if (!A.busy) ytSheet(YT); };
 $('#menu').onclick = () => { if (A.busy) return; const cpu = LS.get('cpu1', false), alone = navigator.standalone || matchMedia('(display-mode: standalone)').matches; sheet(`<h2>메뉴</h2>${alone ? '' : '<p class="hint">홈 화면에 추가하려면 사파리의 공유 단추를 누르고 ‘홈 화면에 추가’를 고르세요.</p>'}<button class="mi" id="a">${ic('cloud-upload')}<span>구글 드라이브 바로 저장</span><small>${LS.get('drive', null) ? '연결됨' : '연결 안 됨'}</small></button><button class="mi" id="b">${ic('cpu')}<span>관절 계산</span><small>${cpu ? '코어 하나만 사용' : '여러 코어 사용'}</small></button><button class="mi" id="i">${ic('smartphone')}<span>이 휴대폰 점검</span></button><button class="quiet" id="z">닫기</button>`, (c) => {
   c.querySelector('#a').onclick = driveSheet; c.querySelector('#z').onclick = closeSheet; c.querySelector('#b').onclick = () => { LS.set('cpu1', !cpu); toast('앱을 다시 열면 적용됩니다.'); closeSheet(); };
@@ -660,5 +674,5 @@ if ('serviceWorker' in navigator && (location.protocol === 'https:' || /sw=1/.te
   navigator.serviceWorker.register('sw.js').catch(() => {}); const again = () => { if (self.crossOriginIsolated || A.file || sessionStorage.getItem('ttm_re')) return; sessionStorage.setItem('ttm_re', '1'); location.reload(); };
   if (navigator.serviceWorker.controller) again(); else navigator.serviceWorker.addEventListener('controllerchange', again, { once: true });
 }
-layout(); show('home');
+setKind(LS.get('kind', 'match')); layout(); show('home');
 window.__tt = A; window.__ov = () => overlay(); window.__tk = talk; window.__think = (j) => think(j); window.__res = () => { prep(); result(); }; // 시험용

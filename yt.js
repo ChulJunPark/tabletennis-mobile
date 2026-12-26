@@ -37,7 +37,7 @@ export async function ytTake(d, job, on, alive = () => true) { // 조각을 셋�
 const bar = (f) => `<div class="bar"><i style="width:${Math.round(Math.max(0, Math.min(1, f || 0)) * 100)}%"></i></div>`;
 // c: { drive(), LS, sheet, closeSheet, esc, driveSheet, open(file, meta), busy() }
 export function ytHome(c, el) { // 첫 화면: 맡겨 둔 영상이 있으면 이어 받기
-  const j = c.LS.get('yt', null); el.innerHTML = j && c.drive() ? `<button class="wide" id="ytGo">맡겨 둔 유튜브 영상 이어 받기</button>` : '';
+  const j = c.LS.get('yt', null); el.innerHTML = j && c.drive() ? `<button class="big pick" id="ytGo"><svg class="ic" aria-hidden="true"><use href="#i-square-play"/></svg><span>맡겨 둔 유튜브 영상 이어 받기<small>${j.k === 'lesson' ? '레슨' : j.k === 'match' ? '경기 영상' : '유튜브 링크'}</small></span></button>` : '';
   const b = el.querySelector('#ytGo'); if (b) b.onclick = () => ytSheet(c);
 }
 export function ytSheet(c, keep) {
@@ -61,7 +61,7 @@ export function ytSheet(c, keep) {
       if (!url) return msg('유튜브 영상 링크를 넣어 주세요. 예: https://youtu.be/… 또는 https://www.youtube.com/watch?v=…');
       if (Number.isNaN(a) || Number.isNaN(b)) return msg('시각은 12:30처럼 분:초로 적어 주세요.');
       if (b && b <= a) return msg('‘여기까지’가 ‘여기부터’보다 뒤여야 합니다.');
-      const j = { id: newId(), url, a, b, h, ta, tb, at: Date.now() }; q('#yg').disabled = true; msg('PC에 맡기는 중입니다…');
+      const j = { id: newId(), url, a, b, h, ta, tb, at: Date.now(), k: c.kind?.() }; q('#yg').disabled = true; msg('PC에 맡기는 중입니다…');
       try { await call(d, { op: 'ask', id: j.id, url, a, b, h }, 2); c.LS.set('ytf', { h }); c.LS.set('yt', j); c.ytHome?.(); wait(c, d, j); } catch (e) { msg(e.message === 'Failed to fetch' || e.message === 'Load failed' ? '드라이브 스크립트에 연결하지 못했습니다. 인터넷을 확인해 주세요.' : e.message); q('#yg').disabled = false; }
     };
   });
@@ -90,7 +90,7 @@ function wait(c, d, job) {
       try {
         show(`휴대폰으로 받는 중 0/${j.n}`, 0); const f = await ytTake(d, j, (i, n) => show(`휴대폰으로 받는 중 ${i}/${n} (${Math.round(j.size / 1e6)}MB)`, i / n), alive);
         if (!f) return end(); end(); c.LS.set('yt', null); call(d, { op: 'drop', id: job.id }).catch(() => {}); c.closeSheet(); c.ytHome?.();
-        c.open(f, { url: job.url, title: j.title || '', from: j.from || 0, dur: j.dur || 0, cut: !!j.cut, h: job.h });
+        c.open(f, { url: job.url, title: j.title || '', from: j.from || 0, dur: j.dur || 0, cut: !!j.cut, h: job.h, k: job.k });
       } catch (e) { taking = false; if (!alive()) return end(); show((e.message === 'Failed to fetch' || e.message === 'Load failed' ? '받다가 연결이 끊겼습니다.' : e.message) + ' 잠시 뒤 다시 받습니다.', null); timer = setTimeout(tick, 5000); }
     };
     tick();
