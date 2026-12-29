@@ -95,13 +95,14 @@
   let turns = LS.get('turns', []); const byId = (id) => turns.find((t) => t.id === id), keep = () => { turns = turns.slice(-20); LS.set('turns', turns); };
   const newId = () => 'cb' + Array.from(crypto.getRandomValues(new Uint8Array(12)), (v) => 'abcdefghijklmnopqrstuvwxyz0123456789'[v % 36]).join('');
   let session = LS.get('session', ''); if (!session) { session = newId(); LS.set('session', session); }
-  async function relay(t, names) {
+  const shots = new Map();      // 보낸 장면은 이 휴대폰에 저장하지 않는다(앱을 닫으면 사라짐). 작은 그림만 대화에 남는다
+  async function relay(t, names, scene) {
     const d = drive(), say = (text) => { t.wait = { busy: true, text }; }; let jid = t.job && t.job.id;
     try {
       if (!jid) {
         const h = await call(d, { op: 'hello' }, 2); if (!h.yt) throw new Error(OLD);
         if (!h.pc || h.now - h.pc > 150e3) { t.wait = { text: 'PC 프로그램이 꺼져 있어 이 휴대폰의 자료로만 답했습니다. PC에서 run_studio.bat을 켜고 1분쯤 뒤에 다시 물으면 두 AI의 답도 받습니다.', again: true }; return keep(); }
-        jid = newId(); const f = await call(d, { op: 'put', id: jid, i: 0, b64: JSON.stringify({ q: t.question, app: APP, s: session, data: t.base.data.filter((x) => x.rows.length), names }) }, 2);
+        jid = newId(); const f = await call(d, { op: 'put', id: jid, i: 0, b64: JSON.stringify({ q: t.question, app: APP, s: session, data: t.base.data.filter((x) => x.rows.length), names, ...(scene ? { scene: { ...scene, images: scene.images.map((x) => ({ label: x.label, key: x.key, b64: x.b64 })) } } : {}) }) }, 2);
         await call(d, { op: 'ask', id: jid, url: 'https://www.youtube.com/chatq?f=' + f.fid }, 2); t.job = { id: jid, at: Date.now(), n: 0 }; say('내 PC에 질문을 넘겼습니다. 받는 데 15초쯤 걸립니다.'); keep();
       }
       let miss = 0;
@@ -112,7 +113,7 @@
         if (!j) throw new Error('맡긴 질문이 없어졌습니다.');
         if (j.st === 'fail') throw new Error(/유튜브 영상 링크/.test(j.text || '') ? 'PC 프로그램이 이전 버전입니다. PC에서 검은 창을 닫고 run_studio.bat을 다시 실행해 주세요.' : j.text || 'PC에서 답하지 못했습니다.');
         if (j.st === 'work' && !t.job.n) say('PC의 두 AI가 답을 쓰고 있습니다.');
-        if ((j.n || 0) > t.job.n) { const r = JSON.parse((await call(d, { op: 'get', id: jid, i: j.n - 1 }, 3)).b64); t.job.n = j.n; t.answers = r.answers || {}; if (r.data && !t.base.data.some((x) => x.rows.length)) { t.base.data = r.data.map((x) => ({ ...x, go: '' })); t.kind = 'data'; } if (!r.done) say('다른 AI의 답을 기다리고 있습니다.'); keep(); if (r.done) break; }
+        if ((j.n || 0) > t.job.n) { const r = JSON.parse((await call(d, { op: 'get', id: jid, i: j.n - 1 }, 3)).b64); if (t.base.scene && !r.scene) throw new Error('PC 프로그램이 이전 버전이라 장면을 보지 못했습니다. PC에서 검은 창을 닫고 run_studio.bat을 다시 실행해 주세요.'); t.job.n = j.n; t.answers = r.answers || {}; if (r.data && !t.base.data.some((x) => x.rows.length)) { t.base.data = r.data.map((x) => ({ ...x, go: '' })); t.kind = 'data'; } if (!r.done) say('다른 AI의 답을 기다리고 있습니다.'); keep(); if (r.done) break; }
         else if (j.st === 'done') break;
       }
       delete t.wait; delete t.job; keep(); call(d, { op: 'drop', id: jid }, 2).catch(() => {});
@@ -123,18 +124,20 @@
   const state = async () => { await load().catch(() => {}); return { config: { ai: LS.get('ai', true) }, picks: {}, link: link(), notes: LS.get('notes', []), turns: JSON.parse(JSON.stringify(turns)) }; };      // 복사본을 줘야 화면이 바뀐 것을 알아챈다
   const api = {
     state,
-    async ask(q) {
+    async scene(id) { const s = shots.get(id); if (!s) throw new Error('앱을 다시 열면 보낸 장면이 지워집니다. 장면을 다시 골라 주세요.'); return s; },
+    async ask(q, scene) {
       try { await load(); } catch (e) { throw new Error('비서 자료를 읽지 못했습니다. 인터넷이 될 때 앱을 한 번 다시 열어 주세요.'); }
-      q = q.replace(/[ \t]+/g, ' ').slice(0, 1000); const { data, names } = TT ? await ttData(q) : golfData(q), has = data.some((x) => x.rows.length), plain = has && /기록|얼마|몇|언제|평균|전적|최근|지난|목록/.test(q) && !/방법|어떻게|왜|연습|고치/.test(q);
-      const t = { id: 'p' + Date.now(), at: Date.now() / 1000, question: q, kind: data.length ? 'data' : 'help', sport: APP, src: APP, base: { data, docs: plain ? [] : search(q, APP, 5), notes: findNotes(q) }, answers: {}, pick: null };
-      if (LS.get('ai', true)) { if (drive()) { t.wait = { busy: true, text: '내 PC를 부르고 있습니다.' }; relay(t, names); } else t.wait = { text: 'Claude와 내 PC AI의 답도 받으려면 드라이브 연결이 필요합니다.', need: 'drive' }; }
+      q = q.replace(/[ \t]+/g, ' ').slice(0, 1000); const { data, names } = scene ? { data: [], names: [] } : TT ? await ttData(q) : golfData(q), has = data.some((x) => x.rows.length), plain = has && /기록|얼마|몇|언제|평균|전적|최근|지난|목록/.test(q) && !/방법|어떻게|왜|연습|고치/.test(q);
+      const t = { id: 'p' + Date.now(), at: Date.now() / 1000, question: q, kind: data.length ? 'data' : 'help', sport: APP, src: APP, base: { data, docs: plain ? [] : scene ? search(q + ' ' + (scene.hint || ''), APP, 9).filter((d) => d.kind !== '설명서').slice(0, 3) : search(q, APP, 5), notes: findNotes(q), ...(scene ? { scene: { title: scene.title, facts: scene.facts, only: scene.only, items: scene.images.map((x) => ({ label: x.label, key: x.key, thumb: x.thumb })) } } : {}) }, answers: {}, pick: null };
+      if (scene) { shots.set(t.id, scene); if (shots.size > 3) shots.delete(shots.keys().next().value); }
+      if (LS.get('ai', true)) { if (drive()) { t.wait = { busy: true, text: '내 PC를 부르고 있습니다.' }; relay(t, names, scene); } else t.wait = { text: 'Claude와 내 PC AI의 답도 받으려면 드라이브 연결이 필요합니다.', need: 'drive' }; }
       turns.push(t); keep(); return JSON.parse(JSON.stringify(t));
     },
     turn: async (id) => { const t = byId(id); if (!t) throw new Error('그 질문을 찾지 못했습니다.'); return JSON.parse(JSON.stringify(t)); },
     set: async (k, v) => { LS.set(k, v); return state(); },
     note: async (question, answer) => { question = question.trim(); answer = answer.trim(); if (!question || !answer) throw new Error('질문과 답을 모두 적어 주세요.'); const n = [{ id: Date.now(), question, answer }, ...LS.get('notes', [])].slice(0, 100); LS.set('notes', n); return { notes: n }; },
     noteOff: async (id) => { const n = LS.get('notes', []).filter((x) => x.id !== id); LS.set('notes', n); return { notes: n }; },
-    clear: async () => { turns = []; keep(); session = newId(); LS.set('session', session); return state(); },
+    clear: async () => { shots.clear(); turns = []; keep(); session = newId(); LS.set('session', session); return state(); },
   };
   function resume() { for (const t of turns) if (t.wait && t.wait.busy) { if (t.job && drive() && Date.now() - t.job.at < 9 * 60e3) relay(t, []); else { t.wait = { text: '앱을 닫아 답을 받지 못했습니다.', again: true }; delete t.job; } } }
 

@@ -71,6 +71,21 @@
 .cb-led { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; border: 2px solid var(--c-mut); } .cb-led.on { background: var(--ok); border-color: var(--ok); } .cb-ph { display: grid; gap: 5px; }
 .cb-n { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 8px 0; white-space: pre-wrap; }
 
+/* 장면 보여 주기 */
+.cb-tray { flex: none; max-height: 56%; overflow: auto; padding: 12px 14px; border-top: 1px solid var(--c-line); background: var(--c-2); }
+.cb-tray + .cb-zoom + input + .cb-in { border-top-color: var(--c-line); }
+.cb-trh { display: flex; align-items: center; gap: 8px; } .cb-trh b { flex: 1; min-width: 0; } .cb-tray p { margin: 6px 0; }
+.cb-pics, .cb-shots { display: flex; gap: 10px; overflow-x: auto; padding: 6px 2px 8px; }
+.cb-pic { position: relative; flex: 0 0 148px; font-size: 13px; line-height: 1.4; } .cbx .cb-pic > button:first-child { display: block; width: 148px; height: 92px; border-radius: 10px; overflow: hidden; background: #000; border: 2px solid var(--c-line2); } .cb-pic canvas { width: 100%; height: 100%; object-fit: contain; display: block; } .cbx .cb-pic.warn > button:first-child { border-color: #ffc53d; } .cb-pic span { display: block; margin-top: 4px; color: var(--c-mut); }
+.cbx .cb-px { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: rgba(0,0,0,.72); color: #fff; } .cb-px .cb-ic { width: 15px; height: 15px; }
+.cbx label.cb-blur { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; padding: 4px 0; font-size: 14px; }
+.cb-try, .cb-from { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; } .cbx .cb-try .cb-mini { background: var(--c-fill); text-align: left; } .cbx .cb-from .cb-mini { background: none; border-color: var(--c-line2); }
+.cb-warn { font-size: 14px; padding: 7px 11px; border-radius: 10px; border: 1px solid #ffc53d; }
+.cb-sure { outline: none; } .cb-sure b { font-size: 16px; } .cb-sure p { font-size: 14px; } .cb-sure > div { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.cb-shots figure { margin: 0; flex: 0 0 132px; } .cb-shots img { display: block; width: 132px; height: 82px; object-fit: contain; background: #000; border-radius: 10px; } .cb-shots figcaption { color: var(--c-mut); font-size: 13px; line-height: 1.4; margin-top: 4px; }
+.cb-shotinfo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 8px; } .cb-shotinfo + .cb-src { margin-bottom: 8px; }
+.cb-zoom { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; background: var(--c-bg); border-radius: inherit; } .cb-zh, .cb-zf { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 14px; flex: none; font-size: 14px; } .cb-zh b, .cb-zf span { flex: 1; min-width: 0; } .cb-zc { flex: 1; min-height: 0; display: grid; place-items: center; padding: 0 12px; } .cb-zc canvas { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; cursor: crosshair; touch-action: manipulation; border-radius: 8px; }
+
 /* 휴대폰: 화면 전체 */
 #cbPet.phone { width: 62px; height: 62px; right: calc(env(safe-area-inset-right, 0px) + 14px); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); z-index: 15; } #cbPet.phone.golf { z-index: 75; } #cbPet.phone.open { visibility: hidden; }
 #cbPanel.phone { top: 0; left: 0; right: 0; height: 100%; z-index: 200; background: #081226; font-size: 16px; animation: cbUp .2s ease-out; }
@@ -78,4 +93,5 @@
 .phone .cb-top { padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px; } .phone .cb-ico { width: 44px; min-height: 44px; height: 44px; } .cbx.phone .cb-ah .cb-ico { width: 44px; min-height: 44px; height: 44px; margin: -4px -10px -4px 0; }
 .phone .cb-in { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); } .phone.kb .cb-in { padding-bottom: 10px; } .cbx.phone :is(textarea, input, select) { font-size: 16px; }
 .phone .cb-mini, .phone .cb-link { min-height: 44px; font-size: 15px; } .phone .cb-src summary { padding: 11px 0; font-size: 15px; } .phone .cb-tbl table { font-size: 14.5px; } .phone :is(.cb-log, .cb-more, .cb-in, .cb-top) { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } .phone :is(.cb-log, .cb-more) > * { max-width: 720px; margin-left: auto; margin-right: auto; } .phone .cb-ex button { min-height: 48px; }
+.phone .cb-zh { padding-top: calc(env(safe-area-inset-top, 0px) + 10px); } .phone .cb-zf { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); } .phone .cb-tray { background: #0d1a35; max-height: 64%; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); } .cbx.phone .cb-px { width: 44px; height: 44px; top: 0; right: 0; background: none; } .cbx.phone .cb-px .cb-ic { padding: 5px; width: 26px; height: 26px; border-radius: 50%; background: rgba(0,0,0,.72); } .cbx.phone label.cb-blur { min-height: 44px; align-items: center; font-size: 15px; } .phone .cb-main { min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .cbx, .cbx * { animation: none !important; transition: none !important; } }
