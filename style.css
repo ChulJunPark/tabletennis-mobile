@@ -211,3 +211,21 @@ tbody td:not(:first-child):not(.l){font:600 18px/1.25 var(--num);letter-spacing:
 /* ---------- 화면이 이어지는 움직임 (ui.js) ---------- */
 ::view-transition-group(panel){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.85,.2,1)}::view-transition-old(panel),::view-transition-new(panel){height:100%;width:100%;object-fit:cover;object-position:top;overflow:clip;border-radius:28px;animation-duration:.24s}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.24s}
+/* 연습 중 음성 코치 */
+#s-home #liveOpen{margin:12px 0 4px}
+#s-live .kp b{font-size:46px;white-space:nowrap}#s-live .lvw{height:min(125vw,calc(var(--vh,100dvh)*.5));display:grid;place-items:center;background:#000}#s-live .lvw[hidden]{display:none}
+#s-live .lvw video,#s-live .lvw canvas{grid-area:1/1;width:100%;height:100%;object-fit:contain}#s-live .mir video,#s-live .mir canvas{transform:scaleX(-1)}
+#s-live.run .lvw{height:min(150vw,calc(var(--vh,100dvh)*.62))}#s-live .lvw.dark video,#s-live .lvw.dark canvas{visibility:hidden}
+.lvg,.lvs{position:absolute;left:12px;right:12px;margin:0;line-height:1.45;border-radius:var(--r2);text-align:center}
+.lvg{bottom:12px;padding:10px 14px;background:rgba(4,12,29,.82);font-size:15px}.lvg:empty{display:none}.lvg.bad{color:var(--warn)}.lvg.ok{color:var(--ok)}
+.lvs{top:50%;transform:translateY(-50%);padding:14px;font-size:clamp(28px,9vw,44px);font-weight:800;line-height:1.25;text-shadow:0 2px 14px #000,0 0 3px #000;opacity:0;transition:opacity .2s}.lvs.on{opacity:1}.lvs.bad{color:#ffd166}.lvs.ok{color:#7ff0c8}
+.lvp{display:flex;align-items:baseline;gap:8px;margin:12px 0 0}.lvp b{font:700 76px/1 var(--num);font-variant-numeric:tabular-nums}.lvp div{margin-left:auto;display:flex;gap:5px;align-self:center}
+.lvp i{width:13px;height:13px;border-radius:50%;background:var(--s3)}.lvp i.good{background:var(--ok)}.lvp i.bad{background:var(--bad);border-radius:3px}.lvp i.mid{background:var(--warn);opacity:.75}
+.lvr{display:flex;gap:12px;margin:0;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--mut)}.lvr b{color:var(--ink)}.lvr span:last-child{margin-left:auto}
+.lvc{width:100%;height:auto;display:block;margin:6px 0}.lvc text{fill:var(--mut);font-size:11px}
+#s-live h2{margin-top:20px}#s-live h3{margin:14px 0 0;font-size:14px;color:var(--mut)}#s-live #lvE{margin-top:14px;min-height:56px}
+.wide-on #s-live{display:grid}.wide-on #s-live .lvw{height:calc(var(--vh) - 62px)}.wide-on #s-live:has(.lvw[hidden]){display:block;max-width:720px;margin:0 auto}
+/* 스윙 비교(swingcmp_m.js가 제 모양을 가지고 있다) */
+.wide-on #s-cmp{display:block;max-width:none}.turned .cx canvas{touch-action:pan-x}.cxgo{min-height:36px;margin:8px 0 0;padding:4px 14px;border-radius:999px;font-size:14px}
+/* 만들던 영상(filmjob.js): 첫 화면과 만들기 화면에 같은 모양으로 */
+.fj{margin:0 0 14px;padding:16px;border-radius:18px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--line2)}.fj>b{display:block;font-size:17px}.fj>small{color:var(--mut);font-size:14px}.fj .bar{margin:14px 0 8px}.fj p{margin:6px 0 0}.fjm{font-variant-numeric:tabular-nums}.fjb{display:flex;gap:8px;margin-top:12px}.fjb button{flex:1;background:var(--s2)}.fjb .hot{flex:1.6;background:var(--accent);color:var(--on-accent);font-weight:800}.fjb .arm{color:var(--warn)}#fjm .fj{margin-top:12px}#fpc small{display:block;margin-top:2px;color:var(--mut);font-size:13px;font-weight:500}

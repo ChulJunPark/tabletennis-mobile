@@ -12,7 +12,7 @@ async function get(path, on) {
 }
 const js = async (p) => JSON.parse(new TextDecoder().decode(await get(p)));
 async function start(on) {
-  const iso = self.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined'; M = await import('./vendor/ort/ort.wasm.min.mjs'); M.env.wasm.wasmPaths = new URL('./vendor/ort/', import.meta.url).href; M.env.wasm.numThreads = iso ? Math.min(4, navigator.hardwareConcurrency || 4) : 1; M.env.logLevel = 'error';
+  const iso = self.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined'; M = await import('./vendor/ort/ort.wasm.min.mjs'); M.env.wasm.wasmPaths = new URL('./vendor/ort/', import.meta.url).href; M.env.wasm.numThreads = iso ? Math.min(+/^t(\d)$/.exec(self.name)?.[1] || 4, navigator.hardwareConcurrency || 4) : 1; M.env.logLevel = 'error';
   const names = [['dp', 'duration_predictor'], ['te', 'text_encoder'], ['ve', 'vector_estimator'], ['vo', 'vocoder']], N = {}, opt = { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }; let cfg, idx, i = 0;
   const near = await fetch('./voice/index.json').then((r) => r.ok ? r.json() : null).catch(() => null);
   if (near) { const all = Object.values(near).reduce((a, f) => a + f.size, 0); let got = 0; const load = async (n) => { const f = near[n], o = new Uint8Array(f.size); let k = 0; for (const p of f.parts) { const r = await fetch('./voice/' + p); if (!r.ok) throw new Error('음성 파일을 받지 못했습니다(' + r.status + ').'); const b = new Uint8Array(await r.arrayBuffer()); o.set(b, k); k += b.length; got += b.length; on(`해설 음성 준비 중 ${Math.round(got / 1e6)}MB / ${Math.round(all / 1e6)}MB`); } if (k !== f.size) throw new Error('음성 파일이 덜 받아졌습니다. 다시 눌러 주세요.'); return o; };
@@ -39,7 +39,7 @@ onmessage = async ({ data: { texts, voice, steps = 5, speed = 1.05, one: line, l
   if (line) { // 해설 듣기: 한 덩어리씩, 모델은 켜 둔 채로
     try { await (up ||= start((m) => postMessage({ say: m }))); const t0 = performance.now(), a = await one(line, await style(voice), steps, speed); postMessage({ one: a, sr: S.cfg.ae.sample_rate, ms: performance.now() - t0 }, [a.buffer]); } catch (e) { postMessage({ err: String(e.message || e) }); } return;
   }
-  try { await start((m) => postMessage({ say: m })); const st = await style(voice), sr = S.cfg.ae.sample_rate, out = []; for (let i = 0; i < texts.length; i++) { postMessage({ say: `해설 음성 만드는 중 ${i + 1}/${texts.length}` }); if (!texts[i]) { out.push(null); continue; } const a = []; let gap = 0; for (const c of chunks(texts[i])) { if (a.length) a.push(new Float32Array(Math.round(gap * sr))); a.push(await one(c, st, steps, speed)); gap = pauseAfter(c); } out.push(cat(a)); }
+  try { await start((m) => postMessage({ say: m })); const st = await style(voice), sr = S.cfg.ae.sample_rate, out = []; for (let i = 0; i < texts.length; i++) { postMessage({ say: `해설 음성 만드는 중 ${i + 1}/${texts.length}` }); if (!texts[i]) { out.push(null); continue; } const a = []; let gap = 0; for (const c of chunks(texts[i])) { if (a.length) a.push(new Float32Array(Math.round(gap * sr))); a.push(await one(c, st, steps, speed)); gap = pauseAfter(c); } const w = cat(a); out.push(w); postMessage({ i, a: w, sr }); }
     postMessage({ out, sr }, out.filter(Boolean).map((x) => x.buffer));
   } catch (e) { postMessage({ err: String(e.message || e) }); }
 };
